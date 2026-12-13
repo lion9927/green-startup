@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>센서 마스터 - 마이크로비트 센서 게임</title>
+<meta property="og:title" content="🎮 센서 마스터 · 마이크로비트 센서 게임">
+<meta property="og:description" content="생활 속 문제에 딱 맞는 센서를 골라 봐요!">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:linear-gradient(135deg,#0f3d2e,#1b6b4a);min-height:100vh;color:#fff;display:flex;justify-content:center;align-items:center;padding:16px}
+.wrap{width:100%;max-width:760px}
+.card{background:#fff;color:#1d2b24;border-radius:24px;padding:28px;box-shadow:0 12px 40px rgba(0,0,0,.35);position:relative;overflow:hidden}
+h1{font-size:40px;text-align:center;color:#1b6b4a}
+.sub{text-align:center;color:#557;margin:8px 0 20px;font-size:18px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:18px;font-size:22px;font-weight:bold;cursor:pointer;background:#ffcc00;color:#222;box-shadow:0 5px 0 #c99a00;transition:.1s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c99a00}
+.btn.green{background:#2ecc71;color:#fff;box-shadow:0 5px 0 #1e9d55}
+input{width:100%;padding:16px;font-size:20px;border:3px solid #cde;border-radius:14px;margin-bottom:14px;text-align:center}
+.rules{background:#f2faf5;border-radius:16px;padding:16px 20px;margin-bottom:18px;line-height:1.8;font-size:17px}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:bold;font-size:18px;gap:8px;flex-wrap:wrap}
+.pill{background:#eef7f1;border-radius:999px;padding:6px 14px}
+.stage{background:#1b6b4a;color:#fff}
+.combo{background:#ff6b3d;color:#fff;display:none}
+.timer{height:14px;background:#e6ece8;border-radius:10px;overflow:hidden;margin-bottom:18px}
+.timer div{height:100%;background:linear-gradient(90deg,#2ecc71,#ffcc00,#ff4d4d);width:100%;transition:width .1s linear}
+.q-emoji{font-size:64px;text-align:center}
+.q{font-size:25px;font-weight:bold;text-align:center;margin:10px 0 22px;line-height:1.45;word-break:keep-all}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{border:3px solid #d5e4da;background:#fafffb;border-radius:16px;padding:18px 10px;font-size:20px;font-weight:bold;cursor:pointer;transition:.15s;color:#1d2b24}
+.opt:hover{border-color:#2ecc71;transform:translateY(-2px)}
+.opt.right{background:#2ecc71;color:#fff;border-color:#2ecc71}
+.opt.wrong{background:#ff4d4d;color:#fff;border-color:#ff4d4d}
+.fb{margin-top:18px;border-radius:14px;padding:14px 18px;font-size:18px;line-height:1.6;display:none;word-break:keep-all}
+.fb.ok{background:#e8f9ef;border-left:8px solid #2ecc71}
+.fb.no{background:#ffecec;border-left:8px solid #ff4d4d}
+.pop{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) scale(0);font-size:56px;font-weight:900;pointer-events:none;color:#ff6b3d;text-shadow:0 3px 0 #fff;transition:.3s}
+.pop.show{transform:translate(-50%,-50%) scale(1)}
+.big{font-size:72px;text-align:center;font-weight:900;color:#1b6b4a}
+.grade{text-align:center;font-size:30px;font-weight:bold;margin:6px 0 16px}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:17px}
+td,th{padding:8px;border-bottom:1px solid #e3ece6;text-align:center}
+th{background:#f2faf5}
+.review{max-height:220px;overflow:auto;background:#fff8e6;border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.6;margin-bottom:16px}
+.row{display:flex;gap:10px}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(max-width:520px){.opts{grid-template-columns:1fr}.q{font-size:21px}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+<script>
+// 문제: 교안(우리 마을 그린 스타트업) 속 센서·부품 기준
+const STAGES=[
+ {name:"1단계 · 센서 이름 맞히기",qs:[
+  {e:"🚶",q:"사람의 몸에서 나오는 열(적외선)이 움직이는 것을 감지하는 센서는?",a:"PIR 센서",o:["PIR 센서","빛 센서","온도 센서","마이크"],x:"PIR 센서는 사람·동물의 몸 열이 움직이는 것을 느껴요. '집의 눈'!"},
+  {e:"🌡️",q:"방이 얼마나 더운지 재는 마이크로비트 내장 센서는?",a:"온도 센서",o:["온도 센서","가속도 센서","PIR 센서","버튼"],x:"온도 센서는 '집의 피부'. 단위는 °C예요."},
+  {e:"🔦",q:"주변이 밝은지 어두운지 알아내는 센서는?",a:"빛 센서",o:["빛 센서","마이크","온도 센서","PIR 센서"],x:"마이크로비트는 앞면 LED 화면이 빛 센서 역할도 해요. 0(어둠)~255(밝음)."},
+  {e:"📳",q:"마이크로비트를 흔들거나 기울인 것을 아는 센서는?",a:"가속도 센서",o:["가속도 센서","빛 센서","PIR 센서","온도 센서"],x:"가속도 센서는 흔들림·기울기·떨어짐을 느껴요. 스마트폰 화면 회전도 이 센서!"},
+  {e:"👏",q:"박수 소리처럼 시끄러운 정도를 재는 센서는?",a:"마이크(소리 센서)",o:["마이크(소리 센서)","부저","PIR 센서","빛 센서"],x:"마이크는 소리를 '듣는' 센서예요(V2). 부저는 소리를 '내는' 부품!"}
+ ]},
+ {name:"2단계 · 센서냐 출력이냐",qs:[
+  {e:"🔔",q:"부저는 센서일까요, 출력 부품일까요?",a:"출력 (소리를 냄)",o:["출력 (소리를 냄)","센서 (소리를 들음)"],x:"부저는 소리를 내는 '출력'. 소리를 듣는 건 마이크예요."},
+  {e:"💡",q:"파란색 LED 모듈은?",a:"출력 (빛을 냄)",o:["출력 (빛을 냄)","센서 (빛을 느낌)"],x:"LED는 빛을 내는 출력, 빛 센서는 빛을 느끼는 입력이에요."},
+  {e:"🌀",q:"선풍기 날개를 돌리는 DC모터는?",a:"출력 (움직임)",o:["출력 (움직임)","센서 (움직임 감지)"],x:"모터는 움직임을 만드는 출력. 움직임을 '느끼는' 건 PIR·가속도 센서!"},
+  {e:"🅰️",q:"A 버튼은?",a:"입력 (누름을 감지)",o:["입력 (누름을 감지)","출력 (불이 켜짐)"],x:"버튼은 사람이 누른 것을 알아채는 가장 간단한 입력 장치예요."},
+  {e:"🚶",q:"PIR 센서는?",a:"입력 (사람 감지)",o:["입력 (사람 감지)","출력 (경보 울림)"],x:"센서 = 입력. 감지한 뒤 경보를 울리는 건 부저(출력)의 일이에요."}
+ ]},
+ {name:"3단계 · 핀과 선 연결",qs:[
+  {e:"🔌",q:"무인 경비 시스템에서 PIR 센서는 몇 번 핀?",a:"P0",o:["P0","P1","P2","P8"],x:"교안 기준: PIR P0, LED P1, 부저 P2. '눈·불·소리 = 0·1·2'!"},
+  {e:"💡",q:"파란색 LED 모듈은 몇 번 핀?",a:"P1",o:["P0","P1","P2","3V"],x:"LED는 P1. 0·1·2 = 눈·불·소리."},
+  {e:"🔔",q:"수동 부저는 몇 번 핀? (시작할 때 '소리 출력'으로 설정)",a:"P2",o:["P0","P1","P2","GND"],x:"부저는 P2. 그래서 '시작하면 P2를 소리 출력으로 설정' 블록을 넣어요."},
+  {e:"🟨",q:"3색선에서 노란색 선(S)의 역할은?",a:"신호",o:["신호","전기(힘)","땅(GND)","장식"],x:"노랑 S = 신호등(신호), 빨강 V = 힘(전기), 검정 G = 땅."},
+  {e:"⬛",q:"3색선에서 검정색 선(G)의 역할은?",a:"땅(GND)",o:["땅(GND)","신호","전기(힘)","소리"],x:"검정 G = Ground(땅). 빨강 V는 전기, 노랑 S는 신호예요."},
+  {e:"🔋",q:"DC모터를 마이크로비트 본체가 아닌 확장 보드에 연결하는 이유는?",a:"모터가 전기를 많이 써서",o:["모터가 전기를 많이 써서","색이 예뻐서","코드가 짧아져서","소리가 커져서"],x:"마이크로비트 핀은 작은 '명령'만 보내요. 큰 힘(전기)은 확장 보드와 배터리가 줘요."}
+ ]},
+ {name:"4단계 · 발명품 센서 고르기",qs:[
+  {e:"🌙",q:"어두운 골목에서 저절로 켜지는 스마트 가로등에 필요한 센서는?",a:"빛 센서",o:["빛 센서","온도 센서","마이크","가속도 센서"],x:"어두워지면(빛 값이 작아지면) LED를 켜요."},
+  {e:"🌾",q:"밤에 멧돼지가 밭에 들어오면 경보가 울리는 무인 경비 시스템은?",a:"PIR 센서",o:["PIR 센서","빛 센서","온도 센서","버튼"],x:"움직이는 동물의 몸 열을 PIR이 감지 → LED+부저 경보!"},
+  {e:"🦯",q:"할머니 지팡이가 넘어지면 알려 주는 안심 지팡이는?",a:"가속도 센서",o:["가속도 센서","PIR 센서","빛 센서","마이크"],x:"넘어지는 흔들림·기울기를 가속도 센서가 감지해요."},
+  {e:"🥵",q:"27도가 넘으면 저절로 도는 스마트 선풍기는?",a:"온도 센서",o:["온도 센서","빛 센서","PIR 센서","마이크"],x:"만약 온도 ≥ 27 이면 모터 켜기, 아니면 끄기!"},
+  {e:"🔊",q:"교실이 너무 시끄러우면 화난 얼굴이 뜨는 소음 측정기는?",a:"마이크",o:["마이크","부저","빛 센서","온도 센서"],x:"소리 크기(0~255)가 기준보다 크면 화난 얼굴을 띄워요."},
+  {e:"☂️",q:"우산을 꽂으면 거리가 짧아진 것을 알고 건조기를 켜려면?",a:"초음파 센서",o:["초음파 센서","PIR 센서","온도 센서","버튼"],x:"PIR은 열 없는 우산을 못 느껴요. 거리를 재는 초음파 센서가 딱!"}
+ ]},
+ {name:"5단계 · 조건문 마스터",qs:[
+  {e:"🧩",q:"PIR 센서가 사람을 감지하면 P0 디지털 입력 값은?",a:"1",o:["1","0","27","255"],x:"감지 = 1, 감지 안 함 = 0. 그래서 '만약 P0 = 1 이면'이라고 써요."},
+  {e:"🧩",q:"'만약 온도 ≥ 27 이면 모터 켜기' 에서 27은 무엇이라고 부를까?",a:"기준값(임계값)",o:["기준값(임계값)","핀 번호","변수 이름","박자"],x:"기준값을 바꾸면 선풍기가 켜지는 온도가 달라져요. 디버깅의 핵심!"},
+  {e:"🧩",q:"어두울 때 LED를 켜려면 빛 센서 조건은?",a:"빛 값 < 50",o:["빛 값 < 50","빛 값 > 200","온도 > 27","P0 = 1"],x:"어두우면 빛 값이 작아져요. 그래서 '작다(<)'를 써요."},
+  {e:"🧩",q:"선풍기를 '약하게' 돌리려면 어떤 블록?",a:"아날로그 값 600 출력",o:["아날로그 값 600 출력","디지털 값 1 출력","디지털 값 0 출력","LED 지우기"],x:"아날로그는 0~1023으로 세기를 조절해요. 디지털은 켜기(1)/끄기(0)만!"},
+  {e:"🧩",q:"선풍기가 계속 켜졌다 꺼졌다 반복해요. 가장 먼저 바꿔 볼 것은?",a:"기준 온도 숫자",o:["기준 온도 숫자","마이크로비트 색","노트북","선 색깔"],x:"지금 온도가 기준값 근처면 깜빡여요. 기준값을 조절하는 게 디버깅!"}
+ ]}
+];
+const TIME=12;
+const LS={get(){try{return JSON.parse(localStorage.getItem('sensorRank')||'[]')}catch(e){return window._rk||[]}},set(v){window._rk=v;try{localStorage.setItem('sensorRank',JSON.stringify(v))}catch(e){}}};
+let S={};
+const app=document.getElementById('app');
+let AC;
+function beep(f,d,t='sine',v=.15){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+const sOk=()=>{beep(660,.12);setTimeout(()=>beep(990,.18),110)};
+const sNo=()=>beep(180,.35,'sawtooth',.12);
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*150));
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+function home(){
+ const best=LS.get().slice(0,5);
+ app.innerHTML=`<div class="q-emoji">🤖📡</div><h1>센서 마스터</h1><p class="sub">마이크로비트 센서 박사에 도전!</p>
+ <div class="rules">🎯 5단계 · 총 27문제<br>⏱️ 한 문제 ${TIME}초, <b>빨리 맞힐수록</b> 보너스 점수<br>🔥 연속으로 맞히면 <b>콤보</b> 점수 2배·3배<br>❤️ 목숨 3개! 다 잃으면 게임 끝</div>
+ <input id="nm" placeholder="모둠 이름 또는 내 이름" maxlength="12">
+ <button class="btn" data-act="start">게임 시작 ▶</button>
+ ${best.length?`<table><tr><th>순위</th><th>이름</th><th>점수</th></tr>${best.map((r,i)=>`<tr><td>${['🥇','🥈','🥉','4','5'][i]}</td><td>${r.n}</td><td>${r.s}</td></tr>`).join('')}</table>`:''}
+ <button class="btn" data-act="reset" style="margin-top:14px;background:#eee;color:#c0392b;box-shadow:0 5px 0 #ccc;font-size:18px">🗑️ 순위 기록 초기화</button>`;
+}
+function start(){
+ const n=(document.getElementById('nm').value||'').trim()||'도전자';
+ S={n,st:0,qi:0,score:0,combo:0,maxCombo:0,life:3,right:0,total:0,wrong:[],list:STAGES.map(s=>shuffle(s.qs))};
+ stageIntro();
+}
+function stageIntro(){
+ app.innerHTML=`<div class="q-emoji">🚀</div><div class="big" style="font-size:38px">${STAGES[S.st].name}</div><p class="sub">준비됐나요?</p><button class="btn green" data-act="ask">출발!</button>`;
+ beep(440,.15);
+}
+function ask(){
+ const q=S.list[S.st][S.qi];S.cur=q;S.lock=false;S.left=TIME;
+ app.innerHTML=`<div class="hud"><span class="pill stage">${STAGES[S.st].name.split(' · ')[0]} ${S.qi+1}/${S.list[S.st].length}</span>
+ <span class="pill">${'❤️'.repeat(S.life)}${'🤍'.repeat(3-S.life)}</span>
+ <span class="pill combo" id="cb">🔥 ${S.combo}콤보</span><span class="pill">⭐ ${S.score}</span></div>
+ <div class="timer"><div id="tb"></div></div>
+ <div class="q-emoji">${q.e}</div><div class="q">${q.q}</div>
+ <div class="opts">${shuffle(q.o).map(o=>`<button class="opt" data-act="pick" data-v="${o}">${o}</button>`).join('')}</div>
+ <div class="fb" id="fb"></div><div class="pop" id="pop"></div>`;
+ if(S.combo>=2){const c=document.getElementById('cb');c.style.display='inline-block'}
+ clearInterval(S.t);const t0=Date.now();
+ S.t=setInterval(()=>{S.left=TIME-(Date.now()-t0)/1000;document.getElementById('tb').style.width=Math.max(0,S.left/TIME*100)+'%';if(S.left<=0){clearInterval(S.t);pick(null,null)}},100);
+}
+function pick(el,o){
+ if(S.lock)return;S.lock=true;clearInterval(S.t);S.total++;
+ const q=S.cur,ok=o===q.a,fb=document.getElementById('fb');
+ document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===q.a)b.classList.add('right')});
+ if(ok){
+  S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);S.right++;
+  const mult=S.combo>=5?3:S.combo>=3?2:1;
+  const pts=(100+Math.round(Math.max(0,S.left)*10))*mult;S.score+=pts;
+  sOk();const p=document.getElementById('pop');p.textContent=`+${pts}`+(mult>1?` x${mult}!`:'');p.classList.add('show');
+  fb.className='fb ok';fb.innerHTML=`⭕ 정답! ${q.x}`;
+ }else{
+  S.combo=0;S.life--;S.wrong.push(q);sNo();
+  if(el)el.classList.add('wrong');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
+  fb.className='fb no';fb.innerHTML=`${el?'❌ 아쉬워요!':'⏰ 시간 초과!'} 정답은 <b>${q.a}</b><br>${q.x}`;
+ }
+ fb.style.display='block';
+ const btn=document.createElement('button');btn.className='btn';btn.style.marginTop='14px';btn.textContent='다음 ▶';btn.dataset.act='next';fb.after(btn);
+}
+function next(){
+ if(S.life<=0)return end(false);
+ S.qi++;
+ if(S.qi>=S.list[S.st].length){S.qi=0;S.st++;S.score+=300;
+  if(S.st>=STAGES.length)return end(true);
+  app.innerHTML=`<div class="q-emoji">🎉</div><div class="big" style="font-size:36px">단계 클리어!</div><p class="sub">보너스 +300점 · 지금 ⭐ ${S.score}</p><button class="btn green" data-act="stage">다음 단계로 ▶</button>`;sWin();return}
+ ask();
+}
+function end(clear){
+ const rate=Math.round(S.right/S.total*100);
+ const g=rate>=90?['🏆','센서 박사'] :rate>=70?['🥇','센서 연구원']:rate>=50?['🥈','센서 탐험가']:['🌱','센서 새싹'];
+ const r=LS.get();r.push({n:S.n,s:S.score});r.sort((a,b)=>b.s-a.s);LS.set(r.slice(0,10));
+ const rank=r.findIndex(x=>x.n===S.n&&x.s===S.score)+1;
+ sWin();
+ app.innerHTML=`<div class="q-emoji">${g[0]}</div><div class="grade">${S.n}님은 <span style="color:#ff6b3d">${g[1]}</span>!</div>
+ <div class="big">${S.score}점</div><p class="sub">${clear?'5단계 모두 클리어!':'목숨을 모두 썼어요'} · 정답률 ${rate}% · 최대 콤보 ${S.maxCombo} · 반 순위 ${rank}위</p>
+ ${S.wrong.length?`<div class="review"><b>📒 틀린 문제 복습</b><br>${S.wrong.map(q=>`• ${q.q}<br>&nbsp;&nbsp;→ <b>${q.a}</b>: ${q.x}`).join('<br>')}</div>`:'<div class="review">🌟 틀린 문제 없음! 완벽해요!</div>'}
+ <div class="row"><button class="btn" data-act="again">다시 도전</button><button class="btn green" data-act="home">순위 보기</button></div>`;
+}
+function start2(){const n=S.n;home();document.getElementById('nm').value=n;start()}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var a=b.dataset.act;
+ if(a==='start')start();else if(a==='ask')ask();else if(a==='pick')pick(b,b.dataset.v);else if(a==='next')next();else if(a==='stage')stageIntro();else if(a==='again')start2();else if(a==='home')home();else if(a==='reset'){if(confirm('순위 기록을 모두 지울까요? 되돌릴 수 없어요.')){LS.set([]);home();}}});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&document.getElementById('nm'))start();});
+home();
+</script>
+</body>
+</html>
