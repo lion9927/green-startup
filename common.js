@@ -200,6 +200,32 @@ function geminiPrompt(room, g) {
 마이크로비트로 쓸 수 있는 센서(빛, 온도, 가속도, 토양 수분, 마이크, PIR, 초음파, 나침반, 라디오) 가운데 이 발명품에 가장 알맞은 센서를 2가지만 추천해 줘.
 각 센서를 고른 이유를 중학생이 이해하기 쉽게 한두 문장으로 설명해 줘.`;
 }
+/* ---------- 제미나이 → MakeCode 코드 ---------- */
+const MAKECODE = 'https://makecode.microbit.org/';
+function makecodeId(url) {
+  const m = String(url || '').trim().match(/makecode\.microbit\.org\/(?:#pub:|---run\?id=)?(_[A-Za-z0-9]{10,}|S\d{5}-\d{5}-\d{5}-\d{5})/);
+  return m ? m[1] : null;
+}
+const makecodeRun = id => `${MAKECODE}---run?id=${id}`;
+const makecodeOpen = id => `${MAKECODE}#pub:${id}`;
+function codePrompt(room, g) {
+  const p = doc(room, g).plan || {};
+  const sen = p.inSensor || sensorList(p).map(SN).join(', ') || '';
+  return `우리는 중학생 모둠이고 마이크로비트로 생활 속 불편함을 해결하려고 해.
+불편함: ${p.problem || '(          )'}
+입력 센서: ${sen || '(      )'} 센서, 핀 (${p.inPin || '   '})
+출력: ${p.outName || outputList(p).join(', ') || '(      )'}, 핀 (${p.outPin || '   '})
+원하는 작동: ${p.rule || '(센서)가 (조건)이면 (출력)이 된다'}
+① 입력-제어-출력 표로 정리해 줘
+② MakeCode 블록 이름으로, 10개 이하로 알려 줘`;
+}
+const CODE_RETRY = [
+  ['답이 너무 길어요', '블록 5개로 더 짧게 다시 써 줘.'],
+  ['없는 블록이 나와요', 'MakeCode 기본 블록만 써서 다시 알려 줘.'],
+  ['작동이 안 돼요', '내가 (무엇을 했는데) → (이렇게 됐고) → (이렇게 되길 원해). 고칠 부분을 알려 줘.']
+];
+const AI_CHECK = ['블록이 MakeCode에 있나요?', '핀 번호가 맞나요?', '값(숫자)이 맞나요?'];
+
 function fillScript(room, g) {
   const d = doc(room, g), p = d.plan || {}, c = d.company || {};
   const name = c.name || gname(room, g);
@@ -207,7 +233,7 @@ function fillScript(room, g) {
   return {
     hello: `안녕하세요! 저희는 ${name}입니다.`,
     problem: `우리 마을에는 ${josa(p.problem || c.problem || '○○', '이/가')} 문제예요.`,
-    demo: `그래서 ${josa(p.name || '○○', '을/를')} 만들었어요. ${sen} 센서를 활용해서 ${p.how || '○○하게 작동해요'}.`,
+    demo: `그래서 ${josa(p.name || '○○', '을/를')} 만들었어요. ${sen} 센서를 활용해서 ${p.how || p.rule || '○○하게 작동해요'}.`,
     effect: `이 발명품을 쓰면 세상은 ${c.world || '더 푸르게'} 좋아질 거예요.`,
     ask: `${josa(name, '은/는')} 우리 마을을 바꿀 준비가 되었어요. 저희에게 투자해 주세요! 감사합니다.`
   };

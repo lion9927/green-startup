@@ -2,12 +2,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 마을 그린 스타트업 · 선생님</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -236,6 +236,8 @@ VIEWS.plan = () => `<div class="grid" style="grid-template-columns:repeat(auto-f
   <h3>${esc(gname(room, g))}</h3>
   <p class="present" style="font-size:1.4rem">${esc(declaration(p))}</p>
   <p>🎯 ${esc(p.problem || '-')}<br>⚙️ 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 ${esc(p.how || '-')}</p>
+  ${p.rule ? `<p>⚙️ 작동: ${esc(p.rule)} <span class="muted">(입력 ${esc(p.inPin || '-')} → 출력 ${esc(p.outPin || '-')})</span></p>` : ''}
+  ${codeBtn(g)}
   ${p.gemRec || p.finalSensor ? `<p class="muted">🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: <b>${esc(p.finalSensor || '-')}</b><br>이유: ${esc(p.reason || '-')}</p>` : ''}</div>`; }).join('')}</div>`;
 
 /* 7. AI 버그 찾기 */
@@ -272,10 +274,22 @@ VIEWS.pitch = () => {
    <div class="card row">${order.map((g, i) => `<span class="chip ${i === p.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i},q:null}})">${i + 1}. ${esc(gname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
    <div class="grid" style="grid-template-columns:1fr 1fr">
     <div class="card">${cur ? `<h2 style="font-size:2rem">${esc(gname(room, cur))}</h2>${im.logo ? `<img src="${im.logo}" style="max-height:220px;max-width:100%">` : ''}
-      ${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
+      ${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}${codeBtn(cur)}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
     <div>${timerHTML(st().timer || { dur: 60, remain: 60, label: '1분 피칭' }, true)}${timerCtl([[60, '1분 피칭']])}
       ${p.q ? `<div class="card" style="margin-top:14px;background:#FFFBEA"><h3>🎲 ${p.dice}번 투자자 질문</h3><p class="present" style="font-size:1.8rem">${esc(p.q)}</p></div>` : ''}</div></div>`;
 };
+function codeBtn(g) {
+  const p = doc(room, g).plan || {}, id = makecodeId(p.makecode);
+  if (!p.makecode) return '<p class="muted">🧩 MakeCode 링크 아직 없음</p>';
+  if (!id) return `<p class="bad">🧩 링크가 이상해요: ${esc(p.makecode)}</p>`;
+  return `<div class="row"><button class="sun" onclick="showCode(${g})">🧩 코드 시연 보기</button><a class="btn ghost" style="text-decoration:none;background:#e3f1dc;color:var(--forest);line-height:28px" href="${makecodeOpen(id)}" target="_blank" rel="noopener">MakeCode에서 열기</a></div>`;
+}
+function showCode(g) {
+  const id = makecodeId(doc(room, g).plan?.makecode); if (!id) return;
+  modal(`<h2>🧩 ${esc(gname(room, g))} 코드 시연</h2><p class="muted">시뮬레이터의 버튼·핀을 눌러 작동을 보여 주세요.</p>
+   <iframe src="${makecodeRun(id)}" style="width:100%;height:520px;border:0;border-radius:14px" allowfullscreen sandbox="allow-popups allow-forms allow-scripts allow-same-origin"></iframe>
+   <p><a href="${makecodeOpen(id)}" target="_blank" rel="noopener">블록 코드를 MakeCode에서 열기 ↗</a></p>`);
+}
 function drawOrder() { const o = groups(room).sort(() => Math.random() - .5); setState({ pitch: { order: o, cur: 0, q: null } }); }
 function movePitch(d) { const p = st().pitch; if (!p?.order) return; setState({ pitch: { ...p, cur: Math.max(0, Math.min(p.order.length - 1, (p.cur || 0) + d)), q: null }, timer: null }); }
 function dice() { const n = Math.floor(Math.random() * 6); setState({ pitch: { ...(st().pitch || {}), dice: n + 1, q: INVESTOR_Q[n] } }); }
@@ -391,7 +405,7 @@ function exportReport() {
   const qa = r.quiz || {};
   html += H(`💡 센서 퀴즈 (${Object.keys(qa).length}명 제출)`, Object.keys(qa).length ? tbl(['모둠', '학생', '맞힌 개수', ...QUIZ.map((_, i) => 'Q' + (i + 1))], ents(qa).map(([sid, a]) => [esc(gname(r, stus[sid]?.g)), esc(stus[sid]?.nick || '(나간 학생)'), QUIZ.filter((q, i) => a[i] === q.a).length + '/' + QUIZ.length, ...QUIZ.map((q, i) => a[i] ? (a[i] === q.a ? '⭕' : '❌ ' + SN(a[i])) : '-')])) + `<p class="m">정답: ${QUIZ.map((q, i) => `Q${i + 1} ${SN(q.a)}`).join(' · ')}</p>` : empty);
   html += H('📝 발명품 기획서', G.map(g => { const p = doc(r, g).plan || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3><p><b>${esc(declaration(p))}</b></p>
-    <p>🎯 해결할 문제: ${esc(p.problem || '-')}<br>📡 센서: ${esc(sensorList(p).map(SN).join(', ') || '-')}<br>💡 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 작동 방법: ${esc(p.how || '-')}<br>🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: ${esc(p.finalSensor || '-')}<br>이유: ${esc(p.reason || '-')}</p></div>`; }).join(''));
+    <p>🎯 해결할 문제: ${esc(p.problem || '-')}<br>📡 센서: ${esc(sensorList(p).map(SN).join(', ') || '-')}<br>💡 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 작동 방법: ${esc(p.how || '-')}<br>🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: ${esc(p.finalSensor || '-')}<br>이유: ${esc(p.reason || '-')}<br>⚙️ 원하는 작동: ${esc(p.rule || '-')} (입력 ${esc(p.inSensor || '-')} ${esc(p.inPin || '')} → 출력 ${esc(p.outName || '-')} ${esc(p.outPin || '')})<br>🧩 MakeCode: ${makecodeId(p.makecode) ? `<a href="${makecodeOpen(makecodeId(p.makecode))}">${esc(p.makecode)}</a>` : esc(p.makecode || '-')}</p></div>`; }).join(''));
   const bug = r.bug || {};
   html += H('🐞 AI 버그 찾기', ents(bug).length ? tbl(['제출 순서', '모둠', '고른 문장', '결과'], ents(bug).sort((a, b) => a[1].at - b[1].at).map(([g, x], i) => [i + 1, esc(gname(r, Number(g))), (x.picks || []).map(n => n + 1).join(', '), (x.picks || []).slice().sort((a, b) => a - b).join(',') === BUG_ANSWER ? '⭕ 다 맞힘' : '❌'])) + `<p class="m">틀린 문장 정답: ${BUG_ANSWER.split(',').map(n => Number(n) + 1).join(', ')}번</p>` : empty);
   html += H('🎪 박람회 준비 · 피칭 대본', G.map(g => { const s = doc(r, g).script || {}, im = imgs[g] || {}, ck = doc(r, g).check || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(s[k.k] || '-')}</p>`).join('')}
