@@ -2,12 +2,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 마을 그린 스타트업 · 선생님</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=6"></script>
-<script src="common.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="common.js?v=7"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -100,7 +100,7 @@ function render() {
     <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
     <span style="margin-left:auto"><select title="코스" onchange="changeCourse(Number(this.value))">${[4, 6, 8].map(n => `<option value="${n}" ${courseOf(room) === n ? 'selected' : ''}>${n}차시 코스</option>`).join('')}</select>
       지금 수업 차시(점수 기록·학생 화면 표시)
-      <select onchange="setState({session:Number(this.value)})">${sessions(room).map(n => `<option value="${n}" ${Number(s.session) === n ? 'selected' : ''}>${n}차시</option>`).join('')}</select></span>
+      <select onchange="changeSession(Number(this.value))">${sessions(room).map(n => `<option value="${n}" ${Number(s.session) === n ? 'selected' : ''}>${n}차시</option>`).join('')}</select></span>
     <button class="sun" onclick="presentMode()">🏅 발표 모드</button>
     <button class="lime" onclick="saveMenu()">💾 파일로 저장</button>
     <button class="ghost small" onclick="location.href='teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button>
@@ -111,6 +111,16 @@ function render() {
   if (presenting) presentMode(true);
 }
 window.render = render;
+// 차시를 고르면 학생 화면도 그 차시의 첫 활동으로 바뀌어요
+const inSess = (k, n) => String(tabSess(room, k) || '').split('·').filter(Boolean).map(Number).includes(n);
+function changeSession(n) {
+  const up = { session: n };
+  if (!inSess(st().tab, n)) {
+    const first = TABS.find(t => t.stu && t.k !== 'connect' && inSess(t.k, n)) || TABS.find(t => t.stu && inSess(t.k, n));
+    if (first) { up.tab = first.k; view = first.k; toast(`${n}차시 활동 ‘${first.n}’(으)로 학생 화면을 바꿨어요.`); }
+  }
+  setState(up);
+}
 function changeCourse(n) {
   if (!confirm(`${n}차시 코스로 바꿀까요? 탭의 차시 표시가 바뀌어요. 점수는 그대로 남아요.`)) return render();
   setState({ course: n, session: Math.min(Number(st().session) || 1, n) });

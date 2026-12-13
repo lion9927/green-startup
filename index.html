@@ -8,11 +8,11 @@
 <meta property="og:description" content="방 번호를 넣고 우리 모둠으로 들어가요!">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=6"></script>
-<script src="common.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="common.js?v=7"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -81,7 +81,7 @@ function render() {
      <button class="sun small" style="margin-left:auto" onclick="openPlan()">📋 우리 기획서</button></div>
    <div class="wrap">
     <div class="mybar"><div>우리 모둠 기업가치</div><div class="num">${money(rk.v || BASE)}</div><div class="rk">${gc(room)}개 모둠 중 ${rk.rank || '-'}위 ${rk.rank === 1 ? '👑' : ''}</div></div>
-    <div class="nowbar"><span class="num">${(() => { const ts = String(tabSess(room, tab) || '').split('·').filter(Boolean).map(Number); const cur = Number(room.state?.session) || 1; return ts.length && !ts.includes(cur) ? ts[0] : cur; })()}차시</span> <span>${tab === 'connect' ? '수업 준비 중' : esc(tabName(tab).replace(/^\S+\s/, ''))}</span> <small>전체 ${courseOf(room)}차시 중</small></div>
+    <div class="nowbar"><span class="num">${Number(room.state?.session) || 1}차시</span> <span>${tab === 'connect' ? '수업 준비 중' : esc(tabName(tab).replace(/^\S+\s/, ''))}</span> <small>전체 ${courseOf(room)}차시 중</small></div>
     <div style="margin-top:12px">${(SV[tab] || SV.connect)()}</div></div>`;
   tickTimers(room.state?.timer);
 }
