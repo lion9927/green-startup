@@ -2,12 +2,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 마을 그린 스타트업 · 선생님</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=5"></script>
-<script src="common.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="common.js?v=6"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -118,7 +118,12 @@ function changeCourse(n) {
 function go(k) {
   view = k;
   const t = TABS.find(x => x.k === k);
-  if (t.stu && st().tab !== k) setState({ tab: k }); else render();
+  // 탭을 누르면 지금 차시도 그 활동의 차시로 자동 맞춤 (예: 4·5차시 활동은 4·5 중이면 그대로)
+  const ts = String(tabSess(room, k) || '').split('·').filter(Boolean).map(Number);
+  const up = {};
+  if (ts.length && !ts.includes(Number(st().session) || 1)) up.session = ts[0];
+  if (t.stu && st().tab !== k) up.tab = k;
+  if (Object.keys(up).length) { setState(up); if (up.session) toast(`지금 차시를 ${up.session}차시로 바꿨어요.`); } else render();
 }
 const AFTER = {};
 const rankBadge = (r, g) => { const x = ranking(r).find(y => y.g === g); return x ? x.rank : '-'; };
