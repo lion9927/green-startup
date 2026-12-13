@@ -1,0 +1,280 @@
+/* 우리 마을 그린 스타트업 - 공통 코드 */
+const APP = 'green';
+const PARAMS = new URLSearchParams(location.search);
+const DEMO = PARAMS.has('demo');
+const G = { offset: 0 };
+const now = () => Date.now() + G.offset;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vals = o => Object.values(o || {});
+const ents = o => Object.entries(o || {});
+
+/* ---------- 데이터베이스 (Firebase 또는 체험 모드) ---------- */
+function fbDB() {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const db = firebase.database();
+  db.ref('.info/serverTimeOffset').on('value', s => (G.offset = s.val() || 0));
+  return {
+    on(p, cb) { const r = db.ref(p); const f = s => cb(s.val()); r.on('value', f); return () => r.off('value', f); },
+    get: p => db.ref(p).once('value').then(s => s.val()),
+    set: (p, v) => db.ref(p).set(v),
+    update: (p, v) => db.ref(p).update(v),
+    remove: p => db.ref(p).remove(),
+    listRooms(cb) { const q = db.ref('rooms').orderByChild('app').equalTo(APP); const f = s => cb(s.val() || {}); q.on('value', f); return () => q.off('value', f); }
+  };
+}
+function demoDB() {
+  const KEY = 'greenDemoDB';
+  const ch = 'BroadcastChannel' in window ? new BroadcastChannel('greenDemo') : null;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  let tree = load();
+  const ls = new Set();
+  const parts = p => p.split('/').filter(Boolean);
+  const getAt = p => { let o = tree; for (const k of parts(p)) { if (o == null || typeof o !== 'object') return null; o = o[k]; } return o === undefined ? null : clone(o); };
+  const setAt = (p, v) => {
+    const ks = parts(p); if (!ks.length) { tree = v || {}; return; }
+    let o = tree;
+    for (let i = 0; i < ks.length - 1; i++) { if (typeof o[ks[i]] !== 'object' || o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
+    if (v === null || v === undefined) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = clone(v);
+  };
+  const fire = () => ls.forEach(l => l());
+  const commit = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(tree)); } catch (e) { toast('체험 모드 저장 공간이 꽉 찼어요. 사진을 줄이거나 초기화해 주세요.'); }
+    ch && ch.postMessage(1); fire();
+  };
+  const reload = () => { tree = load(); fire(); };
+  ch && (ch.onmessage = reload);
+  window.addEventListener('storage', e => e.key === KEY && reload());
+  return {
+    on(p, cb) { const l = () => cb(getAt(p)); ls.add(l); setTimeout(l, 0); return () => ls.delete(l); },
+    get: async p => getAt(p),
+    set: async (p, v) => { setAt(p, v); commit(); },
+    update: async (p, obj) => { for (const [k, v] of Object.entries(obj)) setAt(p + '/' + k, v); commit(); },
+    remove: async p => { setAt(p, null); commit(); },
+    listRooms(cb) { return this.on('rooms', r => { const o = {}; ents(r).forEach(([k, v]) => v && v.app === APP && (o[k] = v)); cb(o); }); }
+  };
+}
+const DB = DEMO ? demoDB() : fbDB();
+
+/* ---------- 돈(기업가치) 표시: 단위는 '만 원' ---------- */
+function manStr(m) { // 1~9999
+  const th = Math.floor(m / 1000), h = Math.floor((m % 1000) / 100), t = Math.floor((m % 100) / 10), o = m % 10;
+  return (th ? th + '천' : '') + (h ? h + '백' : '') + (t ? t + '십' : '') + (o ? o : '');
+}
+function moneyShort(v) {
+  const neg = v < 0; v = Math.abs(Math.round(v));
+  const e = Math.floor(v / 10000), m = v % 10000;
+  let s = ''; if (e) s += e + '억'; if (m) s += (s ? ' ' : '') + manStr(m) + '만';
+  return (neg ? '-' : '') + (s || '0');
+}
+const money = v => moneyShort(v) + ' 원';
+const delta = a => (a >= 0 ? '+' : '') + moneyShort(a);
+const BASE = 10000; // 1억 원
+
+/* ---------- 조사 ---------- */
+function josa(word, pair) {
+  const [a, b] = pair.split('/'); // a: 받침 있을 때 (은/이/을)
+  const w = String(word || '').trim(); if (!w) return '';
+  const c = w.charCodeAt(w.length - 1);
+  let has;
+  if (c >= 0xac00 && c <= 0xd7a3) has = (c - 0xac00) % 28 > 0;
+  else if (/[0-9]/.test(w.slice(-1))) has = '013678'.includes(w.slice(-1));
+  else if (/[a-zA-Z]/.test(w.slice(-1))) has = /[lmnr]$/i.test(w);
+  else return w + `${a}(${b})`;
+  return w + (has ? a : b);
+}
+
+/* ---------- 수업 데이터 ---------- */
+const TABS = [
+  { k: 'board', n: '🏆 현황판', s: 0, stu: false },
+  { k: 'connect', n: '📶 접속', s: 1, stu: true },
+  { k: 'evidence', n: '🔍 에너지 탐정단', s: 1, stu: true },
+  { k: 'company', n: '🏢 회사 소개', s: 1, stu: true },
+  { k: 'boar', n: '🐗 멧돼지 잠입', s: 4, stu: true },
+  { k: 'quiz', n: '💡 센서 퀴즈', s: 4, stu: true },
+  { k: 'plan', n: '📝 발명품 기획서', s: '4·5', stu: true },
+  { k: 'bug', n: '🐞 AI 버그 찾기', s: 5, stu: true },
+  { k: 'expo', n: '🎪 박람회 준비', s: 6, stu: true },
+  { k: 'pitch', n: '🎤 피칭', s: 6, stu: true },
+  { k: 'funding', n: '💰 펀딩·시상', s: 6, stu: true },
+  { k: 'settings', n: '⚙️ 설정', s: 0, stu: false }
+];
+const SENSORS = [
+  { k: 'light', n: '빛' }, { k: 'temp', n: '온도' }, { k: 'accel', n: '가속도' },
+  { k: 'soil', n: '토양 수분' }, { k: 'mic', n: '마이크(소리)' }, { k: 'pir', n: 'PIR(인체 감지)' },
+  { k: 'sonar', n: '초음파' }, { k: 'compass', n: '나침반' }, { k: 'radio', n: '라디오(무선)' }
+];
+const SN = k => (SENSORS.find(s => s.k === k) || {}).n || k;
+const OUTPUTS = ['LED 화면', '스피커(소리)', '서보 모터', '네오픽셀 불빛', '팬(모터)', '무선 알림', '릴레이(전원 끄기)'];
+const QUIZ = [
+  { q: '밤에 골목이 어두워서 무서워요.', a: 'light', e: '빛 센서로 어두워지는 걸 알아채서 가로등을 자동으로 켤 수 있어요.' },
+  { q: '교실이 너무 더워요. 에어컨을 언제 켜야 할지 모르겠어요.', a: 'temp', e: '온도 센서로 기준 온도를 넘으면 알려 주거나 팬을 켤 수 있어요.' },
+  { q: '할머니가 넘어지시면 가족이 바로 알았으면 좋겠어요.', a: 'accel', e: '가속도 센서는 갑작스러운 충격과 기울어짐을 알아챌 수 있어요.' },
+  { q: '화분에 물 주는 걸 자꾸 깜빡해요.', a: 'soil', e: '토양 수분 센서로 흙이 마르면 알려 줄 수 있어요.' },
+  { q: '도서관에서 너무 시끄러우면 알려 주고 싶어요.', a: 'mic', e: '마이크 센서로 소리 크기를 재서 시끄러우면 표시할 수 있어요.' },
+  { q: '아무도 없는 화장실에 불이 계속 켜져 있어요.', a: 'pir', e: 'PIR 센서는 사람의 움직임을 알아채서 사람이 없으면 불을 끌 수 있어요.' },
+  { q: '주차할 때 벽에 얼마나 가까운지 알고 싶어요.', a: 'sonar', e: '초음파 센서는 소리를 쏘고 돌아오는 시간으로 거리를 재요.' },
+  { q: '산에서 길을 잃지 않게 방향을 알고 싶어요.', a: 'compass', e: '나침반 센서로 동서남북 방향을 알 수 있어요.' },
+  { q: '멀리 있는 친구에게 버튼 하나로 신호를 보내고 싶어요.', a: 'radio', e: '마이크로비트 라디오로 다른 마이크로비트에 무선 신호를 보낼 수 있어요.' }
+];
+const BUG = [
+  { t: '경비 시스템', items: [
+    { s: 'PIR 센서는 사람 몸에서 나오는 적외선을 감지해요.', w: false },
+    { s: '초음파 센서는 빛을 쏘아서 거리를 재요.', w: true, e: '초음파 센서는 빛이 아니라 소리(초음파)를 쏘아요.' },
+    { s: '마이크로비트 라디오로 다른 마이크로비트에 무선 신호를 보낼 수 있어요.', w: false },
+    { s: '침입이 감지되면 스피커로 경보음을 울리게 만들 수 있어요.', w: false },
+    { s: '가속도 센서는 주변 온도를 재는 센서예요.', w: true, e: '가속도 센서는 움직임·기울기·충격을 재요. 온도는 온도 센서가 재요.' }
+  ] },
+  { t: '스마트 팜', items: [
+    { s: '토양 수분 센서 값이 낮으면 흙이 말랐다는 뜻이에요.', w: false },
+    { s: '마이크로비트는 LED 화면을 이용해 주변 밝기를 잴 수 있어요.', w: false },
+    { s: '온도가 너무 높을 때 팬을 돌리면 식물을 보호할 수 있어요.', w: false },
+    { s: '나침반 센서로 흙 속 영양분을 측정할 수 있어요.', w: true, e: '나침반 센서는 방향을 알려 줘요. 영양분은 잴 수 없어요.' },
+    { s: '물 펌프는 센서 없이도 흙이 마른 걸 스스로 알아요.', w: true, e: '펌프는 스스로 알 수 없어요. 토양 수분 센서가 알려 줘야 해요.' }
+  ] }
+];
+const BUG_FLAT = BUG.flatMap(b => b.items.map(i => ({ ...i, t: b.t })));
+const BUG_ANSWER = BUG_FLAT.map((x, i) => (x.w ? i : -1)).filter(i => i >= 0).join(',');
+const WHERE = ['우리 교실', '학교', '동네', '집'];
+const WHEN = ['아침', '수업 중', '쉬는 시간', '점심시간', '방과 후', '밤', '주말'];
+const INVESTOR_Q = [
+  '이 발명품은 얼마에 팔 생각인가요?', '비슷한 제품과 무엇이 달라요?', '고장 나면 어떻게 해요?',
+  '누가 가장 많이 쓸까요?', '에너지를 얼마나 아낄 수 있나요?', '다음에 더 발전시킨다면 무엇을 추가할래요?'
+];
+const SCRIPT_KEYS = [
+  { k: 'hello', n: '① 인사', ph: '안녕하세요! 저희는 ○○입니다.' },
+  { k: 'problem', n: '② 문제', ph: '우리 마을에는 ○○ 문제가 있어요.' },
+  { k: 'demo', n: '③ 기술 시연', ph: '○○ 센서가 ○○을 감지하면 ○○이 작동해요.' },
+  { k: 'effect', n: '④ 기대 효과', ph: '이 발명품으로 에너지를 아끼고 ○○해져요.' },
+  { k: 'ask', n: '⑤ 투자 부탁', ph: '저희 회사에 투자해 주세요! 감사합니다.' }
+];
+const POSTER_CHECK = ['회사 로고가 보이나요?', '발명품 이름이 크게 쓰여 있나요?', '해결하는 문제가 한 줄로 보이나요?', '사용한 센서가 적혀 있나요?', '멀리서도 글씨가 읽히나요?', '환경(그린) 효과가 드러나나요?'];
+const FUND_UNIT = 100; // 투자 1점 = 1백만 원
+
+/* ---------- 방 데이터 계산 ---------- */
+const gc = room => Number(room?.state?.groupCount) || 6;
+const groups = room => Array.from({ length: gc(room) }, (_, i) => i + 1);
+const doc = (room, g) => room?.docs?.[g] || {};
+function gname(room, g) { return doc(room, g).company?.name?.trim() || room?.groupNames?.[g] || `${g}모둠`; }
+function totals(room) {
+  const t = {}; groups(room).forEach(g => (t[g] = BASE));
+  vals(room?.scores).forEach(s => { if (t[s.g] != null) t[s.g] += Number(s.amt) || 0; });
+  return t;
+}
+function ranking(room) {
+  const t = totals(room);
+  const arr = groups(room).map(g => ({ g, v: t[g] })).sort((a, b) => b.v - a.v);
+  arr.forEach((x, i) => (x.rank = i && arr[i - 1].v === x.v ? arr[i - 1].rank : i + 1));
+  return arr;
+}
+const roomPath = code => `rooms/${code}`;
+function studentURL(code) {
+  const base = location.href.split('?')[0].replace(/[^/]*$/, '');
+  return `${base}index.html?room=${code}${DEMO ? '&demo=1' : ''}`;
+}
+function companyLines(c) {
+  return {
+    l1: `우리 기업의 이름은 ${c.name || '___'}입니다`,
+    l2: `${c.problem || '___'} 문제를 해결하려고 합니다`,
+    l3: `세상은 ${c.world || '___'} 좋아집니다`
+  };
+}
+function companyScript(c) {
+  if (!c.name) return '회사 이름을 먼저 적어 주세요.';
+  return `안녕하세요! 저희 회사의 이름은 ${c.name}입니다.\n요즘 우리 마을에는 ${josa(c.problem || '___', '이/가')} 큰 문제예요.\n${josa(c.name, '은/는')} 마이크로비트 센서를 활용해서 이 문제를 해결하려고 해요.\n저희 덕분에 세상은 ${c.world || '___'} 좋아질 거예요.\n우리 마을을 더 푸르게 만드는 ${c.name}, 꼭 기억해 주세요! 감사합니다.`;
+}
+const sensorList = p => Object.keys(p?.sensors || {}).filter(k => p.sensors[k]);
+const outputList = p => Object.keys(p?.outputs || {}).filter(k => p.outputs[k]);
+function declaration(p) {
+  const s = sensorList(p).map(SN);
+  return `우리 모둠은 ${s.length ? s.join(', ') + ' 센서' : '○○ 센서'}를 활용해 ${p?.name || '○○'} 발명품을 만들겠습니다!`;
+}
+function geminiPrompt(room, g) {
+  const d = doc(room, g), p = d.plan || {}, c = d.company || {};
+  return `너는 중학생 발명 대회를 도와주는 친절한 마이크로비트 전문가 선생님이야.
+우리 모둠의 회사 이름은 '${c.name || gname(room, g)}'이고, '${p.problem || c.problem || '(해결할 문제)'}' 문제를 해결하려고 해.
+우리가 만들 발명품은 '${p.name || '(발명품 이름)'}'이고, 작동 방법은 '${p.how || '(작동 방법)'}'이야.
+지금 생각한 센서: ${sensorList(p).map(SN).join(', ') || '아직 없음'} / 출력: ${outputList(p).join(', ') || '아직 없음'}
+마이크로비트로 쓸 수 있는 센서(빛, 온도, 가속도, 토양 수분, 마이크, PIR, 초음파, 나침반, 라디오) 가운데 이 발명품에 가장 알맞은 센서를 2가지만 추천해 줘.
+각 센서를 고른 이유를 중학생이 이해하기 쉽게 한두 문장으로 설명해 줘.`;
+}
+function fillScript(room, g) {
+  const d = doc(room, g), p = d.plan || {}, c = d.company || {};
+  const name = c.name || gname(room, g);
+  const sen = (p.finalSensor || sensorList(p).map(SN).join(', ') || '○○') ;
+  return {
+    hello: `안녕하세요! 저희는 ${name}입니다.`,
+    problem: `우리 마을에는 ${josa(p.problem || c.problem || '○○', '이/가')} 문제예요.`,
+    demo: `그래서 ${josa(p.name || '○○', '을/를')} 만들었어요. ${sen} 센서를 활용해서 ${p.how || '○○하게 작동해요'}.`,
+    effect: `이 발명품을 쓰면 세상은 ${c.world || '더 푸르게'} 좋아질 거예요.`,
+    ask: `${josa(name, '은/는')} 우리 마을을 바꿀 준비가 되었어요. 저희에게 투자해 주세요! 감사합니다.`
+  };
+}
+
+/* ---------- 타이머 ---------- */
+function timerLeft(t) {
+  if (!t) return 0;
+  if (t.end) return Math.max(0, (t.end - now()) / 1000);
+  return t.remain ?? t.dur ?? 0;
+}
+const fmtTime = s => { s = Math.ceil(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function timerHTML(t, big) {
+  if (!t) return '';
+  return `<div class="timer ${big ? 'big' : ''}"><div class="tlabel">${esc(t.label || '타이머')}</div><div class="tnum tmr">${fmtTime(timerLeft(t))}</div><div class="tbar"><i class="tmrbar"></i></div></div>`;
+}
+function tickTimers(t) {
+  if (!t) return;
+  const left = timerLeft(t);
+  document.querySelectorAll('.tmr').forEach(el => { el.textContent = fmtTime(left); el.classList.toggle('done', t && left <= 0); });
+  document.querySelectorAll('.tmrbar').forEach(el => (el.style.width = (t?.dur ? (left / t.dur) * 100 : 0) + '%'));
+}
+
+/* ---------- UI 도우미 ---------- */
+function toast(msg, actLabel, fn, ms = 5000) {
+  let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const el = document.createElement('div'); el.className = 'toast';
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  if (actLabel) { const b = document.createElement('button'); b.textContent = actLabel; b.onclick = () => { fn(); el.remove(); }; el.appendChild(b); }
+  box.appendChild(el); setTimeout(() => el.remove(), ms);
+}
+function modal(html, onReady) {
+  closeModal();
+  const m = document.createElement('div'); m.id = 'modal';
+  m.innerHTML = `<div class="mbox"><button class="mclose" data-close>✕</button>${html}</div>`;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); });
+  document.body.appendChild(m); onReady && onReady(m); return m;
+}
+function closeModal() { const m = $('#modal'); m && m.remove(); if (window.__pendingRender) { window.__pendingRender = false; window.render && window.render(); } }
+function makeQR(el, text, size) {
+  el.innerHTML = '';
+  if (typeof QRCode === 'undefined') { el.innerHTML = `<div class="noqr">QR을 그리려면 인터넷이 필요해요<br>${esc(text)}</div>`; return; }
+  new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('복사했어요! 제미나이에 붙여 넣어 보세요.'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('복사했어요!'); }
+}
+function shrinkImage(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const sc = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+// 입력 중에는 화면을 다시 그리지 않아요 (글자가 지워지지 않게)
+function safeRender(fn) { setTimeout(() => safeRenderNow(fn), 30); }
+function safeRenderNow(fn) {
+  const a = document.activeElement;
+  if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'button' && a.type !== 'checkbox' && a.type !== 'file') { window.__pendingRender = true; return; }
+  if ($('#modal') && !$('#modal').dataset.live) { window.__pendingRender = true; return; }
+  window.__pendingRender = false; fn();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (window.__pendingRender && window.render) safeRenderNow(window.render); }, 80));
+if (DEMO) document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'demobar'; b.textContent = '🧪 체험 모드: 이 컴퓨터의 탭끼리만 연결돼요 (인터넷 필요 없음)'; document.body.prepend(b); });

@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": true,
+      ".indexOn": ["app"],
+      "$code": {
+        ".write": "$code.matches(/^[0-9]{4}$/) && (!data.exists() || data.child('app').val() === 'green' || newData.child('app').val() === 'green' || !newData.exists())",
+        "app": { ".validate": "newData.val() === 'green' || !newData.exists()" }
+      }
+    },
+    "greenImgs": {
+      "$code": {
+        ".read": true,
+        ".write": "$code.matches(/^[0-9]{4}$/)",
+        "$g": {
+          "$kind": { ".validate": "($kind === 'logo' || $kind === 'poster') && newData.isString() && newData.val().length < 1500000" }
+        }
+      }
+    }
+  }
+}

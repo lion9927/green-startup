@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 마을 그린 스타트업 · 선생님</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body class="teacher">
+<div id="app"></div>
+<script>
+let code = PARAMS.get('room'), room = null, imgs = {}, view = 'board', unsubs = [], presenting = false;
+const P = (p = '') => roomPath(code) + (p ? '/' + p : '');
+const st = () => room?.state || {};
+const setState = obj => DB.update(P('state'), obj);
+
+/* ---------- 시작 화면: 반 만들기 / 고르기 ---------- */
+function lobby() {
+  document.getElementById('app').innerHTML = `
+  <div class="top"><span class="title">🌱 우리 마을 그린 스타트업</span><span>선생님 화면</span></div>
+  <div class="wrap" style="max-width:900px">
+    <div class="card"><h2>새 반 만들기</h2>
+      <label>반 이름 (예: 3학년 2반)</label><input id="newTitle" placeholder="3학년 2반">
+      <div class="row" style="margin-top:12px"><button class="sun" onclick="createRoom()">＋ 반 만들기</button></div>
+      <p class="muted">반 하나를 1~6차시 내내 같이 써요. 점수는 차시가 바뀌어도 이어서 쌓여요.</p></div>
+    <div class="card"><h2>내 반 목록 (그린 스타트업 반만 보여요)</h2><div id="roomList" class="muted">불러오는 중…</div></div>
+  </div>`;
+  const u = DB.listRooms(rs => {
+    const el = document.getElementById('roomList'); if (!el) return;
+    const list = ents(rs).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    el.innerHTML = list.length ? list.map(([c, r]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #e1eedb;padding:8px 0">
+      <span><b class="num" style="font-size:1.6rem">${c}</b> ${esc(r.title || '')} <span class="muted">${new Date(r.createdAt || 0).toLocaleDateString('ko-KR')} · ${r.state?.session || 1}차시</span></span>
+      <span class="row"><button onclick="openRoom('${c}')">열기</button><button class="ghost small" onclick="deleteRoom('${c}')">삭제</button></span></div>`).join('') : '아직 만든 반이 없어요.';
+  });
+  unsubs.push(u);
+}
+async function createRoom() {
+  const title = document.getElementById('newTitle').value.trim() || '우리 반';
+  let c;
+  for (let i = 0; i < 30; i++) { c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await DB.get('rooms/' + c))) break; c = null; }
+  if (!c) return toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.');
+  await DB.set('rooms/' + c, { app: APP, title, createdAt: now(), state: { tab: 'connect', session: 1, groupCount: 6 } });
+  openRoom(c);
+}
+async function deleteRoom(c) {
+  if (!confirm(`${c}번 반을 지울까요? 되돌릴 수 없어요.`)) return;
+  await DB.remove('rooms/' + c); await DB.remove('greenImgs/' + c);
+}
+function openRoom(c) {
+  unsubs.forEach(u => u()); unsubs = [];
+  code = c; history.replaceState(null, '', `?room=${c}${DEMO ? '&demo=1' : ''}`);
+  unsubs.push(DB.on(P(), r => {
+    if (!r) { toast('반을 찾을 수 없어요.'); code = null; history.replaceState(null, '', DEMO ? '?demo=1' : '?'); unsubs.forEach(u => u()); unsubs = []; return lobby(); }
+    room = r; safeRender(render);
+  }));
+  unsubs.push(DB.on('greenImgs/' + c, v => { imgs = v || {}; if (['expo', 'pitch'].includes(view)) safeRender(render); }));
+  // 백업 파일에도 사진이 들어가요
+}
+
+/* ---------- 점수 ---------- */
+function give(g, amt, reason, memo = '', id) {
+  id = id || uid();
+  DB.set(P('scores/' + id), { g, amt: Number(amt), reason, memo, s: Number(st().session) || 1, at: now() });
+  toast(`${gname(room, g)} ${delta(amt)} (${reason})`, '취소', () => DB.remove(P('scores/' + id)));
+}
+function directInput(g) {
+  modal(`<h2>${esc(gname(room, g))} 직접 입력</h2>
+    <label>금액 (만 원 단위, 감점은 앞에 -)</label>
+    <div class="row">${[500, 1000, 2000, 3000, -500, -1000].map(a => `<button class="ghost small" onclick="document.getElementById('dAmt').value=${a}">${delta(a)}</button>`).join('')}</div>
+    <input id="dAmt" type="number" step="100" value="500"><div class="muted" id="dPrev"></div>
+    <label>이유</label><input id="dReason" placeholder="예: 협동이 멋졌어요">
+    <label>메모 (선택)</label><input id="dMemo">
+    <div class="row" style="margin-top:14px"><button class="sun" id="dOk">기록하기</button></div>`, m => {
+    const prev = () => (m.querySelector('#dPrev').textContent = '= ' + delta(Number(m.querySelector('#dAmt').value) || 0));
+    m.querySelector('#dAmt').oninput = prev; prev();
+    m.querySelector('#dOk').onclick = () => {
+      const a = Number(m.querySelector('#dAmt').value); if (!a) return toast('금액을 적어 주세요.');
+      give(g, a, m.querySelector('#dReason').value.trim() || '직접 입력', m.querySelector('#dMemo').value.trim());
+      closeModal();
+    };
+  });
+}
+
+/* ---------- 화면 그리기 ---------- */
+function render() {
+  if (!room) return;
+  const s = st();
+  const tabsHTML = TABS.map(t => `<button class="${view === t.k ? 'on' : ''} ${t.stu && s.tab === t.k ? 'live' : ''}" onclick="go('${t.k}')">${t.n}${t.s ? ` <small>${t.s}차시</small>` : ''}${t.stu ? '<span class="stu">학생</span>' : ''}</button>`).join('');
+  document.getElementById('app').innerHTML = `
+  <div class="top">
+    <span class="title">🌱 그린 스타트업</span>
+    <span>${esc(room.title || '')}</span>
+    <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
+    <span style="margin-left:auto">지금 주는 점수가 기록될 차시
+      <select onchange="setState({session:Number(this.value)})">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(s.session) === n ? 'selected' : ''}>${n}차시</option>`).join('')}</select></span>
+    <button class="sun" onclick="presentMode()">🏅 발표 모드</button>
+    <button class="lime" onclick="saveMenu()">💾 파일로 저장</button>
+    <button class="ghost small" onclick="location.href='teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button>
+  </div>
+  <div class="tabs">${tabsHTML}</div>
+  <div class="wrap" id="main">${(VIEWS[view] || VIEWS.board)()}</div>`;
+  AFTER[view] && AFTER[view]();
+  if (presenting) presentMode(true);
+}
+window.render = render;
+function go(k) {
+  view = k;
+  const t = TABS.find(x => x.k === k);
+  if (t.stu && st().tab !== k) setState({ tab: k }); else render();
+}
+const AFTER = {};
+const rankBadge = (r, g) => { const x = ranking(r).find(y => y.g === g); return x ? x.rank : '-'; };
+
+/* 현황판 */
+function boardCards(compact) {
+  const t = totals(room), rk = ranking(room);
+  return `<div class="grid">${groups(room).map(g => {
+    const r = rk.find(x => x.g === g).rank;
+    return `<div class="card gcard ${r === 1 ? 'first' : ''}"><span class="rank">${r}위</span>
+      <h3 style="font-size:1.5rem">${esc(gname(room, g))}</h3><div class="num">${moneyShort(t[g])}</div>
+      ${compact ? '' : `<div class="row" style="justify-content:center;margin-top:8px">
+        <button class="lime" onclick="give(${g},500,'활동')">+5백만</button>
+        <button onclick="give(${g},1000,'활동')">+1천만</button>
+        <button class="sun" onclick="give(${g},2000,'활동')">+2천만</button>
+        <button class="ghost" onclick="directInput(${g})">⋯</button></div>`}</div>`;
+  }).join('')}</div>`;
+}
+const VIEWS = {};
+VIEWS.board = () => {
+  const sc = ents(room.scores).sort((a, b) => b[1].at - a[1].at);
+  const bySess = {}; groups(room).forEach(g => (bySess[g] = [0, 0, 0, 0, 0, 0, 0]));
+  sc.forEach(([, x]) => { if (bySess[x.g]) bySess[x.g][x.s || 1] += Number(x.amt) || 0; });
+  return `${boardCards(false)}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">
+   <div class="card"><h2>차시별 획득표</h2><table><tr><th>모둠</th>${[1, 2, 3, 4, 5, 6].map(n => `<th>${n}차시</th>`).join('')}<th>합계</th></tr>
+    ${groups(room).map(g => `<tr><td><b>${esc(gname(room, g))}</b></td>${[1, 2, 3, 4, 5, 6].map(n => `<td>${bySess[g][n] ? delta(bySess[g][n]) : '·'}</td>`).join('')}<td><b>${delta(bySess[g].reduce((a, b) => a + b, 0))}</b></td></tr>`).join('')}</table></div>
+   <div class="card"><h2>최근 기록</h2>${sc.length ? sc.slice(0, 20).map(([id, x]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #eef5ea;padding:4px 0">
+     <span><span class="rank" style="font-size:.8rem">${x.s || 1}차시</span> <b>${esc(gname(room, x.g))}</b> <span class="${x.amt < 0 ? 'bad' : 'ok'}">${delta(x.amt)}</span> ${esc(x.reason || '')} <span class="muted">${esc(x.memo || '')}</span></span>
+     <button class="ghost small" onclick="if(confirm('이 기록을 지울까요?'))DB.remove(P('scores/${id}'))">✕</button></div>`).join('') : '<p class="muted">아직 기록이 없어요.</p>'}</div>
+  </div>`;
+};
+function presentMode(refresh) {
+  presenting = true;
+  let el = document.getElementById('stage');
+  if (!el) { el = document.createElement('div'); el.id = 'stage'; el.className = 'stage'; document.body.appendChild(el); }
+  const rk = ranking(room);
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="color:var(--sun);font-size:3rem">🏅 기업가치 순위</h1><button class="sun" onclick="presenting=false;document.getElementById('stage').remove()">닫기</button></div>
+   <div class="podium">${rk.map(x => `<div class="pl ${x.rank === 1 ? 'first' : ''}"><span>${x.rank}위 ${x.rank === 1 ? '👑 ' : ''}${esc(gname(room, x.g))}</span><span>${moneyShort(x.v)}</span></div>`).join('')}</div>`;
+}
+
+/* 1. 접속 */
+VIEWS.connect = () => {
+  const stus = vals(room.students);
+  return `<div class="grid" style="grid-template-columns:minmax(320px,460px) 1fr">
+   <div class="card" style="text-align:center"><h2>휴대폰 카메라로 QR을 찍어요</h2><div class="qr" id="qrBig"></div>
+     <div class="num" style="font-size:4.5rem;color:var(--forest)">${code}</div><div class="muted">방 번호</div>
+     <p style="word-break:break-all;font-size:.9rem">${esc(studentURL(code))}</p>
+     ${DEMO ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(studentURL(code))}" target="_blank">학생 탭 열기(체험)</a>` : ''}</div>
+   <div class="card"><h2>들어온 학생 ${stus.length}명</h2>
+     ${groups(room).map(g => { const m = stus.filter(x => x.g === g); return `<div style="margin:8px 0"><b>${esc(gname(room, g))}</b> <span class="muted">(${m.length}명)</span><div>${m.map(x => `<span class="chip">${esc(x.nick)}</span>`).join('') || '<span class="muted">아직 없어요</span>'}</div></div>`; }).join('')}</div></div>`;
+};
+AFTER.connect = () => makeQR(document.getElementById('qrBig'), studentURL(code), 320);
+
+/* 2. 에너지 낭비 탐정단 */
+VIEWS.evidence = () => {
+  const ev = ents(room.evidence).sort((a, b) => a[1].at - b[1].at), s = st();
+  const cnt = {}; groups(room).forEach(g => (cnt[g] = 0)); ev.forEach(([, x]) => !x.dup && cnt[x.g] != null && cnt[x.g]++);
+  return `<div class="card row" style="justify-content:space-between"><h2>🔍 증거 벽 (${ev.length}개)</h2>
+   <span class="row"><button class="lime" onclick="evPick()">🎲 증거 심사(랜덤)</button><button class="sun" onclick="evAward()">🏆 상 주기 (최다 +1천만, ★ +5백만)</button></span></div>
+   <div class="card row">${groups(room).map(g => `<span class="chip">${esc(gname(room, g))} ${cnt[g]}개</span>`).join('')}</div>
+   <div class="grid">${ev.map(([id, x]) => `<div class="ev ${x.dup ? 'dup' : ''} ${s.evPick === id ? 'pick' : ''}">
+     <div class="where">📍 ${esc(x.where)} · ⏰ ${esc(x.when)}</div><div class="big">${esc(x.what)}</div>
+     <div class="muted">${esc(gname(room, x.g))} · ${esc(x.nick)}</div>
+     <div class="row"><button class="small ${x.star ? 'sun' : 'ghost'}" onclick="DB.set(P('evidence/${id}/star'),${!x.star})">★</button>
+     <button class="small ghost" onclick="DB.set(P('evidence/${id}/dup'),${!x.dup})">${x.dup ? '중복 풀기' : '중복'}</button>
+     <button class="small ghost" onclick="if(confirm('지울까요?'))DB.remove(P('evidence/${id}'))">✕</button></div></div>`).join('') || '<p class="muted">학생들이 증거를 내면 여기에 바로 붙어요.</p>'}</div>`;
+};
+function evPick() { const ids = ents(room.evidence).filter(([, x]) => !x.dup).map(([k]) => k); if (!ids.length) return toast('심사할 증거가 없어요.'); setState({ evPick: ids[Math.floor(Math.random() * ids.length)] }); }
+function evAward() {
+  const ev = ents(room.evidence); const cnt = {};
+  ev.forEach(([, x]) => !x.dup && (cnt[x.g] = (cnt[x.g] || 0) + 1));
+  const max = Math.max(0, ...Object.values(cnt));
+  const up = {};
+  ents(room.scores).forEach(([id]) => id.startsWith('ev_') && (up[id] = null));
+  if (max > 0) Object.keys(cnt).filter(g => cnt[g] === max).forEach(g => (up['ev_most_' + g] = { g: Number(g), amt: 1000, reason: '탐정단 최다 증거', memo: max + '개', s: Number(st().session) || 1, at: now() }));
+  ev.filter(([, x]) => x.star && !x.dup).forEach(([id, x]) => (up['ev_star_' + id] = { g: x.g, amt: 500, reason: '★ 증거', memo: x.what, s: Number(st().session) || 1, at: now() }));
+  DB.update(P('scores'), up); toast('탐정단 상을 줬어요! (다시 눌러도 두 번 쌓이지 않아요)');
+}
+
+/* 3. 회사 소개 */
+VIEWS.company = () => {
+  const pg = st().presentG;
+  return `${pg ? (() => { const c = doc(room, pg).company || {}; const L = companyLines(c); return `<div class="card" style="background:#FFFBEA"><div class="row" style="justify-content:space-between"><h2>${esc(gname(room, pg))} 발표</h2><button class="ghost" onclick="setState({presentG:null})">닫기</button></div>
+     <div class="present">우리 기업의 이름은 <b>${esc(c.name || '___')}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</div>
+     <h3>1분 소개 대본</h3><p style="white-space:pre-line;font-size:1.2rem">${esc(companyScript(c))}</p></div>`; })() : ''}
+   <div class="grid">${groups(room).map(g => { const c = doc(room, g).company || {}; return `<div class="card"><h3>${esc(gname(room, g))}</h3>
+     <p>${c.name ? `🏢 ${esc(c.name)}<br>🎯 ${esc(c.problem || '-')}<br>🌍 ${esc(c.world || '-')}` : '<span class="muted">아직 저장하지 않았어요</span>'}</p>
+     <button onclick="setState({presentG:${g}})">발표 화면 보기</button></div>`; }).join('')}</div>`;
+};
+
+/* 4. 멧돼지 잠입 */
+function setTimer(dur, label) { setState({ timer: { dur, remain: dur, end: now() + dur * 1000, label } }); }
+function pauseTimer() { const t = st().timer; if (!t) return; if (t.end) setState({ timer: { ...t, remain: timerLeft(t), end: null } }); else setState({ timer: { ...t, end: now() + timerLeft(t) * 1000 } }); }
+const timerCtl = presets => `<div class="row" style="justify-content:center;margin-top:10px">${presets.map(([d, l]) => `<button class="sun" onclick="setTimer(${d},'${l}')">▶ ${l}</button>`).join('')}
+  <button class="ghost" onclick="pauseTimer()">⏯ 멈춤/계속</button><button class="ghost" onclick="setState({timer:null})">⏹ 지우기</button></div>`;
+VIEWS.boar = () => `<div class="card"><h2>🐗 멧돼지 잠입 챌린지</h2><p>모둠이 작전을 짜고, 멧돼지가 센서 경비 시스템을 몰래 통과할 수 있는지 도전해요!</p>
+  ${timerHTML(st().timer || { dur: 60, remain: 60, label: '대기 중' }, true)}
+  ${timerCtl([[60, '1분 작전'], [30, '30초 잠입']])}</div>
+  <div class="card"><h2>이긴 모둠에 +1천만</h2><div class="row">${groups(room).map(g => `<button onclick="give(${g},1000,'멧돼지 잠입 승리')">${esc(gname(room, g))}</button>`).join('')}</div></div>`;
+
+/* 5. 센서 퀴즈 */
+VIEWS.quiz = () => {
+  const ans = room.quiz || {}, stus = room.students || {}, rev = st().quizReveal;
+  const per = {}; groups(room).forEach(g => (per[g] = { c: 0, n: 0 }));
+  ents(ans).forEach(([sid, a]) => { const g = stus[sid]?.g; if (!per[g]) return; QUIZ.forEach((q, i) => { per[g].n++; if (a[i] === q.a) per[g].c++; }); });
+  return `<div class="card row" style="justify-content:space-between"><h2>💡 센서 퀴즈 · 제출 ${Object.keys(ans).length}명</h2>
+    <span class="row"><button class="${rev ? 'ghost' : 'sun'}" onclick="setState({quizReveal:${!rev}})">${rev ? '정답 숨기기' : '정답 공개'}</button>
+    ${rev ? `<button onclick="quizAward()">절반 이상 맞힌 모둠 +5백만</button>` : ''}</span></div>
+   ${rev ? `<div class="card"><h3>모둠별 정답률</h3><div class="row">${groups(room).map(g => { const r = per[g].n ? per[g].c / per[g].n : 0; return `<span class="chip ${r >= .5 ? 'on' : ''}">${esc(gname(room, g))} ${Math.round(r * 100)}%</span>`; }).join('')}</div></div>` : ''}
+   <div class="grid">${QUIZ.map((q, i) => { const right = vals(ans).filter(a => a[i] === q.a).length; return `<div class="card"><b>Q${i + 1}.</b> <span class="big">${esc(q.q)}</span>
+     ${rev ? `<p class="ok">정답: ${SN(q.a)} 센서 (${right}명 맞힘)</p><p>${esc(q.e)}</p>` : ''}</div>`; }).join('')}</div>`;
+};
+function quizAward() {
+  const ans = room.quiz || {}, stus = room.students || {}, per = {};
+  ents(ans).forEach(([sid, a]) => { const g = stus[sid]?.g; if (!g) return; per[g] = per[g] || { c: 0, n: 0 }; QUIZ.forEach((q, i) => { per[g].n++; if (a[i] === q.a) per[g].c++; }); });
+  const up = {}; let n = 0;
+  groups(room).forEach(g => { const ok = per[g] && per[g].c / per[g].n >= .5; up['quiz_' + g] = ok ? { g, amt: 500, reason: '센서 퀴즈 절반 이상', memo: Math.round(per[g].c / per[g].n * 100) + '%', s: Number(st().session) || 1, at: now() } : null; ok && n++; });
+  DB.update(P('scores'), up); toast(`${n}개 모둠에 +5백만을 줬어요.`);
+}
+
+/* 6. 발명품 기획서 */
+VIEWS.plan = () => `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))">${groups(room).map(g => { const p = doc(room, g).plan || {}; return `<div class="card">
+  <h3>${esc(gname(room, g))}</h3>
+  <p class="present" style="font-size:1.4rem">${esc(declaration(p))}</p>
+  <p>🎯 ${esc(p.problem || '-')}<br>⚙️ 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 ${esc(p.how || '-')}</p>
+  ${p.gemRec || p.finalSensor ? `<p class="muted">🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: <b>${esc(p.finalSensor || '-')}</b><br>이유: ${esc(p.reason || '-')}</p>` : ''}</div>`; }).join('')}</div>`;
+
+/* 7. AI 버그 찾기 */
+VIEWS.bug = () => {
+  const b = room.bug || {}, rev = st().bugReveal;
+  const order = ents(b).sort((x, y) => x[1].at - y[1].at);
+  const firstOk = order.find(([, x]) => (x.picks || []).slice().sort((a, c) => a - c).join(',') === BUG_ANSWER);
+  return `<div class="card row" style="justify-content:space-between"><h2>🐞 AI 버그 찾기 · 제출 ${order.length}/${gc(room)}모둠</h2>
+    <span class="row"><button class="${rev ? 'ghost' : 'sun'}" onclick="setState({bugReveal:${!rev}})">${rev ? '정답 숨기기' : '정답 공개'}</button>
+    ${rev && firstOk ? `<button onclick="give(${firstOk[0]},1000,'AI 버그 최초 완벽','', 'bug_first')">${esc(gname(room, Number(firstOk[0])))} +1천만</button>` : ''}</span></div>
+   <div class="grid">${BUG.map((sec, si) => `<div class="card"><h3>${sec.t} 설명</h3>${sec.items.map((it, ii) => { const idx = si * 5 + ii; const who = order.filter(([, x]) => (x.picks || []).includes(idx)).length; return `<p>${idx + 1}. ${esc(it.s)} ${rev ? (it.w ? `<span class="bad">❌ 틀림</span><br><small>${esc(it.e)}</small>` : '<span class="ok">⭕</span>') : ''} <span class="muted">(${who}모둠 선택)</span></p>`; }).join('')}</div>`).join('')}</div>
+   <div class="card"><h3>제출 순서</h3>${order.map(([g, x], i) => { const ok = (x.picks || []).slice().sort((a, c) => a - c).join(',') === BUG_ANSWER; return `<p>${i + 1}. <b>${esc(gname(room, Number(g)))}</b> ${new Date(x.at).toLocaleTimeString('ko-KR')} ${rev ? (ok ? '<span class="ok">다 맞혔어요!</span>' : '<span class="bad">아쉬워요</span>') : ''}</p>`; }).join('') || '<p class="muted">아직 없어요</p>'}</div>`;
+};
+
+/* 8. 박람회 준비 */
+VIEWS.expo = () => `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${groups(room).map(g => {
+  const sc = doc(room, g).script || {}, im = imgs[g] || {};
+  const filled = SCRIPT_KEYS.filter(k => (sc[k.k] || '').trim()).length;
+  const len = SCRIPT_KEYS.reduce((a, k) => a + (sc[k.k] || '').length, 0);
+  return `<div class="card"><h3>${esc(gname(room, g))}</h3>
+   <p>📜 대본 ${filled}/5칸 · ${len}자 (약 ${Math.round(len / 5)}초) ${filled === 5 ? '✅' : ''}<br>🖼 로고 ${im.logo ? '✅' : '⬜'} · 포스터 ${im.poster ? '✅' : '⬜'}</p>
+   <div class="row" style="flex-wrap:nowrap">${im.logo ? `<img class="thumb" src="${im.logo}" onclick="zoom(${g},'logo')">` : ''}${im.poster ? `<img class="thumb" src="${im.poster}" onclick="zoom(${g},'poster')">` : ''}</div></div>`;
+}).join('')}</div>`;
+function zoom(g, k) { modal(`<h2>${esc(gname(room, g))} ${k === 'logo' ? '로고' : '포스터'}</h2><img src="${imgs[g][k]}" style="width:100%">`); }
+
+/* 9. 피칭 */
+VIEWS.pitch = () => {
+  const p = st().pitch || {}, order = p.order || [], cur = order[p.cur ?? -1];
+  const sc = cur ? doc(room, cur).script || {} : {}, im = cur ? imgs[cur] || {} : {};
+  return `<div class="card row" style="justify-content:space-between"><h2>🎤 피칭</h2>
+    <span class="row"><button class="lime" onclick="drawOrder()">🎲 발표 순서 뽑기</button>
+    <button class="ghost" onclick="movePitch(-1)">◀ 이전</button><button onclick="movePitch(1)">다음 모둠 ▶</button>
+    <button class="sun" onclick="dice()">🎲 투자자 질문</button></span></div>
+   <div class="card row">${order.map((g, i) => `<span class="chip ${i === p.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i},q:null}})">${i + 1}. ${esc(gname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
+   <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card">${cur ? `<h2 style="font-size:2rem">${esc(gname(room, cur))}</h2>${im.logo ? `<img src="${im.logo}" style="max-height:220px;max-width:100%">` : ''}
+      ${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
+    <div>${timerHTML(st().timer || { dur: 60, remain: 60, label: '1분 피칭' }, true)}${timerCtl([[60, '1분 피칭']])}
+      ${p.q ? `<div class="card" style="margin-top:14px;background:#FFFBEA"><h3>🎲 ${p.dice}번 투자자 질문</h3><p class="present" style="font-size:1.8rem">${esc(p.q)}</p></div>` : ''}</div></div>`;
+};
+function drawOrder() { const o = groups(room).sort(() => Math.random() - .5); setState({ pitch: { order: o, cur: 0, q: null } }); }
+function movePitch(d) { const p = st().pitch; if (!p?.order) return; setState({ pitch: { ...p, cur: Math.max(0, Math.min(p.order.length - 1, (p.cur || 0) + d)), q: null }, timer: null }); }
+function dice() { const n = Math.floor(Math.random() * 6); setState({ pitch: { ...(st().pitch || {}), dice: n + 1, q: INVESTOR_Q[n] } }); }
+
+/* 10. 펀딩·시상 */
+function fundTotals() { const t = {}; groups(room).forEach(g => (t[g] = 0)); vals(room.funding).forEach(f => ents(f).forEach(([g, n]) => t[g] != null && (t[g] += Number(n) || 0))); return t; }
+VIEWS.funding = () => {
+  const s = st(), ft = fundTotals(), aw = s.awards || {};
+  const rk = ranking(room);
+  const opt = sel => `<option value="">고르기</option>${groups(room).map(g => `<option value="${g}" ${Number(sel) === g ? 'selected' : ''}>${esc(gname(room, g))}</option>`).join('')}`;
+  return `<div class="card row" style="justify-content:space-between"><h2>💰 펀딩 · 투자 ${Object.keys(room.funding || {}).length}명 (1명 5점, 1점 = 1백만 원)</h2>
+    <span class="row"><button class="${s.fundClosed ? 'ghost' : 'danger'}" onclick="setState({fundClosed:${!s.fundClosed}})">${s.fundClosed ? '다시 열기' : '⛔ 투자 마감'}</button>
+    <button class="sun" onclick="fundApply()" ${s.fundClosed ? '' : 'disabled'}>현황판에 반영</button></span></div>
+   <div class="grid">${groups(room).map(g => `<div class="card gcard"><h3>${esc(gname(room, g))}</h3><div class="num">${ft[g]}점</div><div>${delta(ft[g] * FUND_UNIT)}</div></div>`).join('')}</div>
+   <div class="card"><h2>🏆 시상</h2>
+     <div class="grid">
+      <div class="card gcard first"><h3>🦄 유니콘상 (기업가치 1위, 자동)</h3><div class="num" style="font-size:1.8rem">${rk.filter(x => x.rank === 1).map(x => esc(gname(room, x.g))).join(', ')}</div><div>${moneyShort(rk[0].v)}</div></div>
+      <div class="card gcard"><h3>🌿 그린 임팩트상</h3><select onchange="setState({awards:{...(st().awards||{}),green:Number(this.value)||null}})">${opt(aw.green)}</select></div>
+      <div class="card gcard"><h3>🐞 베스트 디버거상</h3><select onchange="setState({awards:{...(st().awards||{}),debug:Number(this.value)||null}})">${opt(aw.debug)}</select></div>
+     </div><button class="sun" onclick="awardStage()">🎉 시상 화면 크게 보기</button></div>`;
+};
+function fundApply() {
+  const ft = fundTotals(), up = {};
+  groups(room).forEach(g => (up['fund_' + g] = ft[g] ? { g, amt: ft[g] * FUND_UNIT, reason: '투자 펀딩', memo: ft[g] + '점', s: Number(st().session) || 6, at: now() } : null));
+  DB.update(P('scores'), up); toast('현황판에 반영했어요. 다시 눌러도 두 번 쌓이지 않아요.');
+}
+function awardStage() {
+  const aw = st().awards || {}, rk = ranking(room);
+  const el = document.createElement('div'); el.className = 'stage'; el.id = 'awardStage';
+  const box = (t, n) => `<div class="pl ${t.includes('유니콘') ? 'first' : ''}"><span>${t}</span><span>${n}</span></div>`;
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="color:var(--sun);font-size:3rem">🎉 그린 스타트업 시상식</h1><button class="sun" onclick="this.closest('.stage').remove()">닫기</button></div>
+   <div class="podium">${box('🦄 유니콘상', rk.filter(x => x.rank === 1).map(x => esc(gname(room, x.g))).join(', '))}${box('🌿 그린 임팩트상', aw.green ? esc(gname(room, aw.green)) : '?')}${box('🐞 베스트 디버거상', aw.debug ? esc(gname(room, aw.debug)) : '?')}</div>`;
+  document.body.appendChild(el);
+}
+
+/* 11. 설정 */
+VIEWS.settings = () => `<div class="card"><h2>모둠 수</h2><div class="row">${[2, 3, 4, 5, 6, 7, 8].map(n => `<button class="${gc(room) === n ? '' : 'ghost'}" onclick="setState({groupCount:${n}})">${n}모둠</button>`).join('')}</div></div>
+ <div class="card"><h2>모둠 이름 바꾸기</h2><p class="muted">회사 소개에서 회사 이름을 저장하면 그 이름이 먼저 보여요.</p>
+  <div class="grid">${groups(room).map(g => `<div><label>${g}모둠</label><input value="${esc(room.groupNames?.[g] || '')}" placeholder="${g}모둠" onchange="DB.set(P('groupNames/${g}'),this.value.trim()||null)"></div>`).join('')}</div></div>
+ <div class="card"><h2>반 이름</h2><input value="${esc(room.title || '')}" onchange="DB.set(P('title'),this.value.trim())"></div>
+ <div class="card"><h2>💾 전체 활동 파일로 저장</h2>
+  <p class="muted">초기화하기 전이나 학기 끝에 꼭 저장해 두세요.</p>
+  <div class="row"><button class="sun" onclick="exportReport()">📄 활동 보고서 (보기·인쇄용)</button>
+  <button onclick="exportCSV()">📊 점수 기록 (엑셀용)</button>
+  <button class="ghost" onclick="exportBackup()">🗂 백업 파일 (되살리기용)</button>
+  <label class="btn ghost" style="display:inline-flex;align-items:center;margin:0;background:#e3f1dc;color:var(--forest)">📂 백업 불러오기<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label></div></div>
+ <div class="card"><h2>초기화</h2>
+  <p><button class="ghost" onclick="resetScores()">점수·활동 기록만 지우기</button> <span class="muted">학생 목록과 기획서·사진은 남아요.</span></p>
+  <p><button class="danger" onclick="resetAll()">⚠️ 완전히 처음으로</button> <span class="muted">학생, 기획서, 사진까지 모두 지워요.</span></p></div>`;
+async function resetScores() {
+  if (!confirm('점수와 활동 기록(증거, 퀴즈, 버그, 펀딩, 피칭)을 모두 지울까요?\n되돌릴 수 없어요.')) return;
+  await DB.update(P(), { scores: null, evidence: null, quiz: null, bug: null, funding: null, 'state/evPick': null, 'state/quizReveal': null, 'state/bugReveal': null, 'state/pitch': null, 'state/fundClosed': null, 'state/awards': null, 'state/timer': null });
+  toast('점수와 활동 기록을 지웠어요.');
+}
+async function resetAll() {
+  if (!confirm('정말 완전히 처음으로 돌릴까요?\n학생, 점수, 기획서, 사진이 모두 사라지고 되돌릴 수 없어요.')) return;
+  if (prompt('지우려면 방 번호를 입력해 주세요.') !== code) return toast('방 번호가 달라서 지우지 않았어요.');
+  await DB.set(P(), { app: APP, title: room.title || '', createdAt: room.createdAt || now(), state: { tab: 'connect', session: 1, groupCount: 6 } });
+  await DB.remove('greenImgs/' + code); toast('완전히 처음으로 돌렸어요.');
+}
+
+/* ---------- 전체 활동 파일로 저장 ---------- */
+function saveMenu() {
+  modal(`<h2>💾 전체 활동 파일로 저장</h2><p>${esc(room.title || '')} (방 ${code})의 1~6차시 활동을 이 컴퓨터에 저장해요.</p>
+   <div style="display:grid;gap:10px">
+    <button class="sun" onclick="exportReport()">📄 활동 보고서 (보기·인쇄용 HTML)<br><small>순위, 점수 기록, 증거, 회사 소개, 기획서, 퀴즈, 버그, 대본, 로고·포스터, 펀딩·시상</small></button>
+    <button onclick="exportCSV()">📊 점수 기록 (엑셀용 CSV)</button>
+    <button class="ghost" onclick="exportBackup()">🗂 백업 파일 (JSON, 설정 탭에서 되살릴 수 있어요)</button></div>`);
+}
+function fileStamp() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`; }
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(`'${name}' 파일을 저장했어요. 다운로드 폴더를 확인해 주세요.`);
+}
+const baseName = () => `그린스타트업_${(room.title || '반').replace(/[\\/:*?"<>|\s]+/g, '_')}_${code}_${fileStamp()}`;
+function exportBackup() { download(baseName() + '_백업.json', JSON.stringify({ app: APP, code, savedAt: new Date().toISOString(), room, imgs }, null, 1), 'application/json'); }
+function exportCSV() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['시각', '차시', '모둠', '금액(만원)', '금액', '이유', '메모']];
+  ents(room.scores).sort((a, b) => a[1].at - b[1].at).forEach(([, x]) => rows.push([new Date(x.at).toLocaleString('ko-KR'), x.s || 1, gname(room, x.g), x.amt, delta(x.amt), x.reason, x.memo]));
+  rows.push([]); rows.push(['순위', '모둠', '기업가치(만원)', '기업가치']);
+  ranking(room).forEach(r => rows.push([r.rank, gname(room, r.g), r.v, money(r.v)]));
+  download(baseName() + '_점수기록.csv', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+}
+async function importBackup(inp) {
+  const f = inp.files[0]; if (!f) return;
+  try {
+    const b = JSON.parse(await f.text());
+    if (b.app !== APP || !b.room) return toast('그린 스타트업 백업 파일이 아니에요.');
+    if (!confirm(`백업(${b.room.title || ''}, ${b.savedAt ? new Date(b.savedAt).toLocaleString('ko-KR') : ''})으로 지금 반(${code})을 덮어쓸까요?\n지금 반의 내용은 사라져요.`)) return;
+    await DB.set(P(), { ...b.room, app: APP }); await DB.set('greenImgs/' + code, b.imgs || null);
+    toast('백업을 되살렸어요.');
+  } catch (e) { toast('파일을 읽지 못했어요.'); }
+  inp.value = '';
+}
+function exportReport() {
+  const r = room, G = groups(r), rk = ranking(r), stus = r.students || {};
+  const H = (t, b) => `<section><h2>${t}</h2>${b}</section>`;
+  const tbl = (head, rows) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const empty = '<p class="m">기록이 없어요.</p>';
+  const sc = ents(r.scores).sort((a, b) => a[1].at - b[1].at);
+  const bySess = {}; G.forEach(g => (bySess[g] = [0, 0, 0, 0, 0, 0, 0])); sc.forEach(([, x]) => bySess[x.g] && (bySess[x.g][x.s || 1] += Number(x.amt) || 0));
+  const ev = ents(r.evidence).sort((a, b) => a[1].at - b[1].at);
+  const ft = fundTotals(), aw = r.state?.awards || {};
+  let html = '';
+  html += H('🏆 최종 순위 (기업가치)', tbl(['순위', '모둠', '기업가치'], rk.map(x => [x.rank + '위', esc(gname(r, x.g)), money(x.v)])));
+  html += H('📅 차시별 획득표', tbl(['모둠', '1차시', '2차시', '3차시', '4차시', '5차시', '6차시', '합계'], G.map(g => [esc(gname(r, g)), ...[1, 2, 3, 4, 5, 6].map(n => bySess[g][n] ? delta(bySess[g][n]) : '·'), delta(bySess[g].reduce((a, b) => a + b, 0))])));
+  html += H(`🧾 점수 기록 전체 (${sc.length}건)`, sc.length ? tbl(['시각', '차시', '모둠', '금액', '이유', '메모'], sc.map(([, x]) => [new Date(x.at).toLocaleString('ko-KR'), (x.s || 1) + '차시', esc(gname(r, x.g)), delta(x.amt), esc(x.reason), esc(x.memo)])) : empty);
+  html += H(`👥 학생 명단 (${Object.keys(stus).length}명)`, tbl(['모둠', '학생'], G.map(g => [esc(gname(r, g)), vals(stus).filter(s => s.g === g).map(s => esc(s.nick)).join(', ') || '-'])));
+  html += H(`🔍 에너지 낭비 탐정단 (${ev.length}개)`, ev.length ? tbl(['모둠', '학생', '어디서', '무엇이', '언제', '표시'], ev.map(([, x]) => [esc(gname(r, x.g)), esc(x.nick), esc(x.where), esc(x.what), esc(x.when), (x.star ? '★ ' : '') + (x.dup ? '중복' : '')])) : empty);
+  html += H('🏢 회사 소개', G.map(g => { const c = doc(r, g).company || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${c.name ? `<p>우리 기업의 이름은 <b>${esc(c.name)}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</p><p class="pre">${esc(companyScript(c))}</p>` : empty}</div>`; }).join(''));
+  const qa = r.quiz || {};
+  html += H(`💡 센서 퀴즈 (${Object.keys(qa).length}명 제출)`, Object.keys(qa).length ? tbl(['모둠', '학생', '맞힌 개수', ...QUIZ.map((_, i) => 'Q' + (i + 1))], ents(qa).map(([sid, a]) => [esc(gname(r, stus[sid]?.g)), esc(stus[sid]?.nick || '(나간 학생)'), QUIZ.filter((q, i) => a[i] === q.a).length + '/' + QUIZ.length, ...QUIZ.map((q, i) => a[i] ? (a[i] === q.a ? '⭕' : '❌ ' + SN(a[i])) : '-')])) + `<p class="m">정답: ${QUIZ.map((q, i) => `Q${i + 1} ${SN(q.a)}`).join(' · ')}</p>` : empty);
+  html += H('📝 발명품 기획서', G.map(g => { const p = doc(r, g).plan || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3><p><b>${esc(declaration(p))}</b></p>
+    <p>🎯 해결할 문제: ${esc(p.problem || '-')}<br>📡 센서: ${esc(sensorList(p).map(SN).join(', ') || '-')}<br>💡 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 작동 방법: ${esc(p.how || '-')}<br>🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: ${esc(p.finalSensor || '-')}<br>이유: ${esc(p.reason || '-')}</p></div>`; }).join(''));
+  const bug = r.bug || {};
+  html += H('🐞 AI 버그 찾기', ents(bug).length ? tbl(['제출 순서', '모둠', '고른 문장', '결과'], ents(bug).sort((a, b) => a[1].at - b[1].at).map(([g, x], i) => [i + 1, esc(gname(r, Number(g))), (x.picks || []).map(n => n + 1).join(', '), (x.picks || []).slice().sort((a, b) => a - b).join(',') === BUG_ANSWER ? '⭕ 다 맞힘' : '❌'])) + `<p class="m">틀린 문장 정답: ${BUG_ANSWER.split(',').map(n => Number(n) + 1).join(', ')}번</p>` : empty);
+  html += H('🎪 박람회 준비 · 피칭 대본', G.map(g => { const s = doc(r, g).script || {}, im = imgs[g] || {}, ck = doc(r, g).check || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(s[k.k] || '-')}</p>`).join('')}
+    <p class="m">포스터 점검표: ${POSTER_CHECK.map((c, i) => (ck[i] ? '☑ ' : '☐ ') + c).join(' / ')}</p>
+    <div class="imgs">${im.logo ? `<figure><img src="${im.logo}"><figcaption>로고</figcaption></figure>` : ''}${im.poster ? `<figure><img src="${im.poster}"><figcaption>포스터</figcaption></figure>` : ''}</div></div>`; }).join(''));
+  const po = r.state?.pitch?.order;
+  html += H('🎤 피칭 순서', po ? `<p>${po.map((g, i) => `${i + 1}. ${esc(gname(r, g))}`).join(' → ')}</p>` : empty);
+  html += H(`💰 펀딩 (${Object.keys(r.funding || {}).length}명 투자)`, tbl(['모둠', '받은 점수', '금액'], G.map(g => [esc(gname(r, g)), ft[g] + '점', delta(ft[g] * FUND_UNIT)])));
+  html += H('🎉 시상', `<p>🦄 유니콘상: <b>${rk.filter(x => x.rank === 1).map(x => esc(gname(r, x.g))).join(', ')}</b><br>🌿 그린 임팩트상: <b>${aw.green ? esc(gname(r, aw.green)) : '-'}</b><br>🐞 베스트 디버거상: <b>${aw.debug ? esc(gname(r, aw.debug)) : '-'}</b></p>`);
+  const doc0 = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(r.title || '')} 그린 스타트업 활동 보고서</title>
+<style>body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;max-width:1000px;margin:auto;padding:24px;color:#17322A;background:#F1F9EC}
+header{background:#0E3B2E;color:#fff;padding:18px 24px;border-radius:18px}header h1{margin:0;color:#FFC93C}
+section{background:#fff;border-radius:16px;padding:14px 20px;margin:16px 0;break-inside:avoid-page}h2{color:#1F8A4C;border-bottom:3px solid #A6D93B;padding-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d6e9cd;padding:6px;text-align:left;vertical-align:top}th{background:#e9f5e2}
+.card{border:1px solid #d6e9cd;border-radius:12px;padding:10px 14px;margin:10px 0;break-inside:avoid}.m{color:#5d7a6c;font-size:13px}.pre{white-space:pre-line;background:#FFFBEA;padding:8px;border-radius:8px}
+.imgs{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0}img{max-width:300px;max-height:400px;border:1px solid #ddd;border-radius:8px}
+@media print{body{background:#fff}section{box-shadow:none;border:1px solid #ddd}}</style></head><body>
+<header><h1>🌱 우리 마을 그린 스타트업 활동 보고서</h1><div>${esc(r.title || '')} · 방 ${code} · 저장한 날 ${new Date().toLocaleString('ko-KR')} · ${G.length}개 모둠</div></header>${html}
+<p class="m">브라우저에서 Ctrl+P를 누르면 PDF로도 저장할 수 있어요.</p></body></html>`;
+  download(baseName() + '_활동보고서.html', doc0, 'text/html');
+}
+
+setInterval(() => room && tickTimers(st().timer), 250);
+code ? openRoom(code) : lobby();
+</script>
+</body></html>

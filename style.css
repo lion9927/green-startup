@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+:root{--forest:#0E3B2E;--leaf:#1F8A4C;--sun:#FFC93C;--lime:#A6D93B;--bg:#F1F9EC;--card:#fff;--ink:#17322A;--muted:#5d7a6c;--red:#C8412F;--r:18px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',sans-serif;font-size:17px;line-height:1.5}
+h1,h2,h3,.num,.title{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;letter-spacing:.3px;margin:.2em 0}
+button,.btn{min-height:44px;min-width:44px;padding:8px 16px;border:0;border-radius:14px;background:var(--leaf);color:#fff;font:700 1rem 'Noto Sans KR',sans-serif;cursor:pointer;transition:transform .08s}
+button:active{transform:scale(.96)}
+button.ghost{background:#e3f1dc;color:var(--forest)}
+button.sun{background:var(--sun);color:var(--forest)}
+button.lime{background:var(--lime);color:var(--forest)}
+button.danger{background:var(--red)}
+button.small{min-height:36px;padding:4px 10px;font-size:.9rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{width:100%;min-height:44px;padding:10px 12px;border:2px solid #cfe5c4;border-radius:12px;font:1rem 'Noto Sans KR',sans-serif;background:#fff;color:var(--ink)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--leaf)}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-weight:700;margin:12px 0 4px}
+.top{background:var(--forest);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+.top .title{font-size:1.5rem;color:var(--sun)}
+.top select{width:auto;min-height:40px}
+.wrap{padding:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:0 3px 12px rgba(14,59,46,.08);margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;margin:3px;border-radius:999px;background:#e3f1dc;color:var(--forest);font-weight:700;cursor:pointer;border:2px solid transparent}
+.chip.on{background:var(--leaf);color:#fff;border-color:var(--forest)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:#dcefd2}
+.tabs button{white-space:nowrap;background:#fff;color:var(--forest)}
+.tabs button.on{background:var(--leaf);color:#fff}
+.tabs button .stu{font-size:.7rem;background:var(--sun);color:var(--forest);border-radius:6px;padding:0 5px;margin-left:4px}
+.tabs button.live{box-shadow:0 0 0 3px var(--sun)}
+.gcard{border-top:8px solid var(--leaf);text-align:center}
+.gcard.first{border-top-color:var(--sun);background:#FFF8DF}
+.gcard .num{font-size:2.2rem;color:var(--forest)}
+.rank{display:inline-block;background:var(--forest);color:#fff;border-radius:10px;padding:0 10px;font-family:'Black Han Sans'}
+.first .rank{background:var(--sun);color:var(--forest)}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #e1eedb;padding:8px;text-align:center}
+th{background:#e9f5e2}
+.ev{background:#FFFBEA;border-left:6px solid var(--sun);border-radius:12px;padding:10px;position:relative}
+.ev.dup{opacity:.45;border-left-color:#aaa}
+.ev.pick{outline:5px solid var(--leaf);transform:scale(1.04)}
+.ev .where{font-weight:900;color:var(--leaf)}
+.big{font-size:1.4rem}
+.present{font-family:'Black Han Sans';font-size:2.3rem;line-height:1.6;color:var(--forest)}
+.present b{color:var(--leaf);background:#FFF3C4;padding:0 8px;border-radius:8px}
+.timer{text-align:center;background:var(--forest);color:#fff;border-radius:var(--r);padding:14px}
+.timer .tnum{font-family:'Black Han Sans';font-size:3.4rem;color:var(--sun)}
+.timer.big .tnum{font-size:8rem;line-height:1.1}
+.timer .tnum.done{color:#ff8a7a;animation:blink .6s infinite alternate}
+.tbar{height:12px;background:#ffffff33;border-radius:8px;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--lime);transition:width .25s linear}
+@keyframes blink{to{opacity:.3}}
+.thumb{width:100%;max-height:180px;object-fit:contain;background:#f6f6f6;border-radius:10px;cursor:zoom-in}
+#modal{position:fixed;inset:0;background:rgba(10,30,22,.6);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px}
+.mbox{background:#fff;border-radius:22px;padding:22px;max-width:900px;width:100%;position:relative}
+.mclose{position:absolute;right:10px;top:10px;background:#eee;color:#333}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--forest);color:#fff;padding:10px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px #0005}
+.toast button{background:var(--sun);color:var(--forest)}
+.demobar{background:var(--sun);color:var(--forest);text-align:center;font-weight:700;padding:4px}
+.noqr{padding:20px;background:#fff;border-radius:12px;word-break:break-all}
+.qr{background:#fff;padding:14px;border-radius:16px;display:inline-block}
+.ok{color:var(--leaf);font-weight:900}.bad{color:var(--red);font-weight:900}
+.quizq{padding:10px 0;border-bottom:1px dashed #cfe5c4}
+.stage{position:fixed;inset:0;background:var(--forest);color:#fff;z-index:40;overflow:auto;padding:30px}
+.stage .podium{display:flex;flex-direction:column;gap:12px;max-width:1100px;margin:auto}
+.stage .pl{display:flex;justify-content:space-between;align-items:center;background:#ffffff14;border-radius:20px;padding:14px 28px;font-family:'Black Han Sans';font-size:2.6rem}
+.stage .pl.first{background:var(--sun);color:var(--forest);font-size:3.4rem}
+/* 선생님 화면: TV용으로 크게 */
+body.teacher{font-size:20px}
+body.teacher .gcard .num{font-size:2.8rem}
+/* 학생 화면 */
+body.student .wrap{max-width:640px;padding:12px}
+.mybar{background:linear-gradient(135deg,var(--leaf),var(--forest));color:#fff;border-radius:var(--r);padding:14px;text-align:center}
+.mybar .num{font-size:2.4rem;color:var(--sun)}
+.mybar .rk{font-family:'Black Han Sans';font-size:1.3rem}
+.sticky-save{position:sticky;bottom:8px}
+.charbar{height:14px;border-radius:8px;background:#e3f1dc;overflow:hidden}
+.charbar i{display:block;height:100%;background:var(--leaf)}
+.charbar i.over{background:var(--red)}

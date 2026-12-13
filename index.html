@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E3B2E">
+<title>우리 마을 그린 스타트업</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body class="student">
+<div id="app"></div>
+<script>
+let code = PARAMS.get('room'), room = null, me = null, myImgs = {}, unsubs = [];
+let evSel = { where: '', when: '' }, bugPicks = new Set(), fundAlloc = {}, fundLoaded = false;
+const P = (p = '') => roomPath(code) + (p ? '/' + p : '');
+const app = () => document.getElementById('app');
+const myKey = () => 'green_me_' + code;
+
+/* ---------- 방 번호 입력 ---------- */
+function askRoom(msg) {
+  app().innerHTML = `<div class="top"><span class="title">🌱 그린 스타트업</span></div>
+  <div class="wrap"><div class="card" style="text-align:center"><h2>방 번호를 입력해요</h2>${msg ? `<p class="bad">${esc(msg)}</p>` : ''}
+   <input id="rc" inputmode="numeric" maxlength="4" style="font-size:2rem;text-align:center;letter-spacing:8px" placeholder="0000">
+   <button class="sun" style="width:100%;margin-top:12px" onclick="enterRoom(document.getElementById('rc').value.trim())">들어가기</button></div></div>`;
+}
+async function enterRoom(c) {
+  if (!/^\d{4}$/.test(c)) return askRoom('숫자 4자리를 적어 주세요.');
+  const r = await DB.get('rooms/' + c);
+  if (!r || r.app !== APP) return askRoom('그런 방이 없어요. 선생님 화면의 번호를 다시 확인해 주세요.');
+  code = c; history.replaceState(null, '', `?room=${c}${DEMO ? '&demo=1' : ''}`); start();
+}
+function start() {
+  try { me = JSON.parse(localStorage.getItem(myKey())); } catch (e) { me = null; }
+  unsubs.push(DB.on(P(), r => {
+    if (!r) return askRoom('방이 사라졌어요. 선생님께 여쭤봐 주세요.');
+    const tabChanged = room?.state?.tab !== r.state?.tab;
+    room = r;
+    if (me && !r.students?.[me.sid] && me.g <= gc(r)) DB.set(P('students/' + me.sid), { nick: me.nick, g: me.g, at: now() }); // 새로고침·초기화 뒤 다시 들어오기
+    if (tabChanged) { closeModalIfAuto(); safeRender(render); render(); } else safeRender(render);
+  }));
+}
+function closeModalIfAuto() { const m = $('#modal'); if (m && m.dataset.auto) m.remove(); }
+
+/* ---------- 닉네임·모둠 ---------- */
+let pickG = null;
+function joinView() {
+  return `<div class="card"><h2>반가워요! 👋</h2><label>닉네임</label><input id="nick" maxlength="10" placeholder="예: 초록이">
+   <label>우리 모둠을 골라요</label><div>${groups(room).map(g => `<span class="chip ${pickG === g ? 'on' : ''}" onclick="pickG=${g};document.querySelectorAll('#gpick .chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">${esc(gname(room, g))}</span>`).join('')}</div>
+   <button class="sun" style="width:100%;margin-top:14px" onclick="join()">들어가기</button></div>`;
+}
+function join() {
+  const nick = document.getElementById('nick').value.trim();
+  if (!nick) return toast('닉네임을 적어 주세요.');
+  if (!pickG) return toast('모둠을 골라 주세요.');
+  me = { sid: uid(), nick, g: pickG };
+  localStorage.setItem(myKey(), JSON.stringify(me));
+  DB.set(P('students/' + me.sid), { nick, g: pickG, at: now() });
+  render();
+}
+function leave() { if (!confirm('닉네임·모둠을 다시 고를까요?')) return; DB.remove(P('students/' + me.sid)); localStorage.removeItem(myKey()); me = null; render(); }
+
+/* ---------- 메인 ---------- */
+const mydoc = () => doc(room, me.g);
+const D = (path) => path.split('.').reduce((o, k) => (o || {})[k], mydoc()) ?? '';
+function render() {
+  if (!room) return;
+  if (me && me.g > gc(room)) { localStorage.removeItem(myKey()); me = null; }
+  if (!me) { app().innerHTML = `<div class="top"><span class="title">🌱 그린 스타트업</span><span>방 ${code}</span></div><div class="wrap" id="gpick">${joinView()}</div>`; return; }
+  if (!window.__imgSub) { window.__imgSub = 1; unsubs.push(DB.on(`greenImgs/${code}/${me.g}`, v => { myImgs = v || {}; safeRender(render); })); }
+  const rk = ranking(room).find(x => x.g === me.g) || {};
+  const tab = room.state?.tab || 'connect';
+  app().innerHTML = `<div class="top"><span class="title" style="font-size:1.2rem">🌱 ${esc(gname(room, me.g))}</span>
+     <span style="font-size:.9rem" onclick="leave()">${esc(me.nick)} ✎</span>
+     <button class="sun small" style="margin-left:auto" onclick="openPlan()">📋 우리 기획서</button></div>
+   <div class="wrap">
+    <div class="mybar"><div>우리 모둠 기업가치</div><div class="num">${money(rk.v || BASE)}</div><div class="rk">${gc(room)}개 모둠 중 ${rk.rank || '-'}위 ${rk.rank === 1 ? '👑' : ''}</div></div>
+    <div style="margin-top:12px">${(SV[tab] || SV.connect)()}</div></div>`;
+  tickTimers(room.state?.timer);
+}
+window.render = render;
+const SV = {};
+const fieldIn = (f, label, ph, ta) => `<label>${label}</label>${ta ? `<textarea data-f="${f}" placeholder="${esc(ph)}">${esc(D(f))}</textarea>` : `<input data-f="${f}" value="${esc(D(f))}" placeholder="${esc(ph)}">`}`;
+const savedNote = '<p class="muted" style="font-size:.85rem">✍️ 칸을 벗어나면 자동으로 저장돼요. 우리 모둠 친구들과 함께 써요.</p>';
+
+SV.connect = () => `<div class="card" style="text-align:center"><h2>들어왔어요! 🎉</h2><p>선생님이 활동을 시작하면 화면이 자동으로 바뀌어요.</p><p class="muted">우리 모둠: <b>${esc(gname(room, me.g))}</b></p></div>`;
+
+/* 에너지 탐정단 */
+SV.evidence = () => {
+  const mine = ents(room.evidence).filter(([, x]) => x.g === me.g).sort((a, b) => b[1].at - a[1].at);
+  return `<div class="card"><h2>🔍 에너지 낭비 증거 제출</h2>
+   <label>어디서?</label><div>${WHERE.map(w => `<span class="chip ${evSel.where === w ? 'on' : ''}" onclick="evSel.where='${w}';render()">${w}</span>`).join('')}</div>
+   <label>무엇이? (낭비되는 모습)</label><input id="evWhat" maxlength="60" placeholder="예: 빈 교실에 형광등이 켜져 있어요">
+   <label>언제?</label><div>${WHEN.map(w => `<span class="chip ${evSel.when === w ? 'on' : ''}" onclick="evSel.when='${w}';render()">${w}</span>`).join('')}</div>
+   <button class="sun" style="width:100%;margin-top:12px" onclick="sendEv()">증거 제출하기</button></div>
+   <div class="card"><h3>우리 모둠 증거 ${mine.length}개</h3>${mine.map(([, x]) => `<div class="ev ${x.dup ? 'dup' : ''}" style="margin:6px 0">${x.star ? '★ ' : ''}<b>${esc(x.where)}</b> · ${esc(x.when)}<br>${esc(x.what)} <span class="muted">(${esc(x.nick)})${x.dup ? ' 중복' : ''}</span></div>`).join('') || '<p class="muted">첫 증거를 찾아봐요!</p>'}</div>`;
+};
+function sendEv() {
+  const what = document.getElementById('evWhat').value.trim();
+  if (!evSel.where || !evSel.when || !what) return toast('어디서·무엇이·언제를 모두 골라 주세요.');
+  DB.set(P('evidence/' + uid()), { g: me.g, sid: me.sid, nick: me.nick, where: evSel.where, when: evSel.when, what, at: now() });
+  document.getElementById('evWhat').value = ''; toast('증거 벽에 붙었어요! 🔍');
+}
+
+/* 회사 소개 */
+const companyForm = () => `${fieldIn('company.name', '🏢 회사 이름', '예: 반딧불 에너지')}${fieldIn('company.problem', '🎯 해결할 문제', '예: 빈 교실 전기 낭비')}${fieldIn('company.world', '🌍 세상은 어떻게 좋아질까요?', '예: 더 시원하고 깨끗하게')}`;
+SV.company = () => { const c = mydoc().company || {}; const L = companyLines(c); return `<div class="card"><h2>🏢 우리 회사 소개</h2>${companyForm()}${savedNote}</div>
+  <div class="card" style="background:#FFFBEA"><h3>발표 화면</h3><p class="present" style="font-size:1.3rem">${esc(L.l1)}<br>${esc(L.l2)}<br>${esc(L.l3)}</p>
+  <h3>1분 소개 대본</h3><p style="white-space:pre-line">${esc(companyScript(c))}</p></div>`; };
+
+/* 멧돼지 */
+SV.boar = () => `<div class="card"><h2>🐗 멧돼지 잠입 챌린지</h2><p>모둠끼리 작전을 짜고, 센서 경비 시스템을 몰래 통과해 봐요!</p>${timerHTML(room.state?.timer || { dur: 60, remain: 60, label: '선생님이 시작할 때까지 기다려요' })}</div>`;
+
+/* 센서 퀴즈 */
+SV.quiz = () => {
+  const a = room.quiz?.[me.sid] || {}, rev = room.state?.quizReveal;
+  const score = QUIZ.filter((q, i) => a[i] === q.a).length;
+  return `<div class="card"><h2>💡 어떤 센서가 필요할까요?</h2>${rev ? `<p class="big ok">${QUIZ.length}문제 중 ${score}개 맞혔어요!</p>` : '<p class="muted">각자 골라요. 고르면 바로 저장돼요.</p>'}
+   ${QUIZ.map((q, i) => `<div class="quizq"><b>Q${i + 1}. ${esc(q.q)}</b>
+     <select ${rev ? 'disabled' : ''} onchange="DB.set(P('quiz/${me.sid}/${i}'),this.value)"><option value="">센서 고르기</option>${SENSORS.map(s => `<option value="${s.k}" ${a[i] === s.k ? 'selected' : ''}>${s.n} 센서</option>`).join('')}</select>
+     ${rev ? `<div>${a[i] === q.a ? '<span class="ok">⭕ 정답!</span>' : `<span class="bad">❌ 정답은 ${SN(q.a)} 센서</span>`}<br><small>${esc(q.e)}</small></div>` : ''}</div>`).join('')}</div>`;
+};
+
+/* 발명품 기획서 */
+const chips = (base, list, keyOf, nameOf) => { const cur = D(base) || {}; return list.map(x => { const k = keyOf(x); return `<span class="chip ${cur[k] ? 'on' : ''}" data-chip="${base}.${k}">${esc(nameOf(x))}</span>`; }).join(''); };
+const planForm = () => { const p = mydoc().plan || {}; return `${fieldIn('plan.problem', '🎯 해결할 문제', '예: 화분이 자꾸 말라 죽어요')}
+  <label>📡 센서 고르기</label><div>${chips('plan.sensors', SENSORS, s => s.k, s => s.n)}</div>
+  <label>💡 출력 고르기</label><div>${chips('plan.outputs', OUTPUTS, o => o, o => o)}</div>
+  ${fieldIn('plan.name', '🏷 발명품 이름', '예: 목마른 화분 알리미')}${fieldIn('plan.how', '🔧 작동 방법', '예: 흙이 마르면 LED에 물방울을 띄우고 소리를 내요', true)}
+  <div class="card" style="background:#FFFBEA;margin-top:12px"><b>📣 선언문</b><p class="present" style="font-size:1.25rem">${esc(declaration(p))}</p></div>`; };
+const gemForm = () => `<h3>🤖 5차시: 제미나이에게 물어보기</h3><p class="muted">아래 질문을 복사해서 제미나이에 붙여 넣어요.</p>
+  <textarea readonly style="min-height:180px;font-size:.9rem">${esc(geminiPrompt(room, me.g))}</textarea>
+  <button class="lime" style="width:100%" onclick="copyText(geminiPrompt(room, me.g))">📋 질문 복사하기</button>
+  ${fieldIn('plan.gemRec', '제미나이가 추천한 센서 2가지', '예: 토양 수분, 빛')}${fieldIn('plan.finalSensor', '✅ 우리가 고른 최종 센서', '예: 토양 수분')}${fieldIn('plan.reason', '그렇게 고른 이유', '예: 흙이 마른 걸 바로 알 수 있어서요', true)}`;
+SV.plan = () => `<div class="card"><h2>📝 발명품 기획서</h2>${planForm()}${savedNote}</div>${Number(room.state?.session) >= 5 ? `<div class="card">${gemForm()}</div>` : ''}`;
+
+/* AI 버그 찾기 */
+SV.bug = () => {
+  const sub = room.bug?.[me.g], rev = room.state?.bugReveal;
+  const picks = sub ? new Set(sub.picks || []) : bugPicks;
+  return `<div class="card"><h2>🐞 AI 설명 속 버그 찾기</h2><p>${sub ? '<b class="ok">우리 모둠은 제출했어요!</b>' : '틀린 문장을 모두 골라요. <b>모둠마다 한 번만</b> 낼 수 있어요.'}</p>
+   ${BUG.map((sec, si) => `<h3>${sec.t}</h3>${sec.items.map((it, ii) => { const i = si * 5 + ii; return `<div class="quizq"><span class="chip ${picks.has(i) ? 'on' : ''}" ${sub ? '' : `onclick="bugToggle(${i})"`}>${picks.has(i) ? '❌ 틀렸어요' : '고르기'}</span> ${i + 1}. ${esc(it.s)}
+     ${rev ? `<div>${it.w ? `<span class="bad">틀린 문장이에요</span> <small>${esc(it.e)}</small>` : '<span class="ok">맞는 문장이에요</span>'}</div>` : ''}</div>`; }).join('')}`).join('')}
+   ${sub ? '' : `<button class="sun" style="width:100%;margin-top:12px" onclick="bugSubmit()">모둠 답 제출하기 (한 번만!)</button>`}</div>`;
+};
+function bugToggle(i) { bugPicks.has(i) ? bugPicks.delete(i) : bugPicks.add(i); render(); }
+async function bugSubmit() {
+  if (!bugPicks.size) return toast('틀린 문장을 골라 주세요.');
+  if (!confirm('정말 제출할까요? 모둠마다 한 번만 낼 수 있어요.')) return;
+  if (await DB.get(P('bug/' + me.g))) return toast('우리 모둠 친구가 벌써 제출했어요.');
+  DB.set(P('bug/' + me.g), { picks: [...bugPicks].sort((a, b) => a - b), at: now(), by: me.nick }); toast('제출했어요!');
+}
+
+/* 박람회 준비 */
+const scriptForm = () => {
+  const sc = mydoc().script || {}, len = SCRIPT_KEYS.reduce((a, k) => a + (sc[k.k] || '').length, 0);
+  return `<button class="lime" style="width:100%" onclick="fillFromPlan()">✨ 기획서 내용으로 빈칸 채우기</button>
+   ${SCRIPT_KEYS.map(k => fieldIn('script.' + k.k, k.n, k.ph, true)).join('')}
+   <div style="margin-top:10px"><b>⏱ 60초 시간 막대</b> <span id="cnt">${len}자 · 약 ${Math.round(len / 5)}초</span>
+   <div class="charbar"><i id="cbar" class="${len > 300 ? 'over' : ''}" style="width:${Math.min(100, len / 3)}%"></i></div><small class="muted">1초에 5글자 정도 말해요. 300자가 넘으면 1분이 넘어요.</small></div>`;
+};
+const imgForm = () => `<label>🎨 로고 (캔바에서 만든 사진)</label>${myImgs.logo ? `<img class="thumb" src="${myImgs.logo}">` : ''}<input type="file" accept="image/*" onchange="upImg(this,'logo',600)">
+  <label>🖼 포스터</label>${myImgs.poster ? `<img class="thumb" src="${myImgs.poster}">` : ''}<input type="file" accept="image/*" onchange="upImg(this,'poster',1400)">
+  <div class="card" style="background:#f6fbf3;margin-top:10px"><b>✅ 포스터 점검표</b>${POSTER_CHECK.map((c, i) => `<label style="font-weight:400"><input type="checkbox" style="width:auto;min-height:auto" ${D('check.' + i) ? 'checked' : ''} onchange="DB.set(P('docs/${me.g}/check/${i}'),this.checked||null)"> ${c}</label>`).join('')}</div>`;
+SV.expo = () => `<div class="card"><h2>🎪 1분 피칭 대본</h2>${scriptForm()}${savedNote}</div><div class="card"><h2>🖼 로고·포스터 올리기</h2>${imgForm()}</div>`;
+function fillFromPlan() {
+  const cur = mydoc().script || {}, f = fillScript(room, me.g), up = {};
+  SCRIPT_KEYS.forEach(k => { if (!(cur[k.k] || '').trim()) up[k.k] = f[k.k]; });
+  if (!Object.keys(up).length) return toast('빈칸이 없어요. 이미 다 썼어요!');
+  DB.update(P(`docs/${me.g}/script`), up); toast('빈칸을 채웠어요. 우리 말투로 고쳐 봐요!');
+}
+async function upImg(inp, kind, max) {
+  const f = inp.files[0]; if (!f) return;
+  toast('사진을 줄이는 중이에요…');
+  try { const data = await shrinkImage(f, max); await DB.set(`greenImgs/${code}/${me.g}/${kind}`, data); toast('사진을 올렸어요! 🎉'); }
+  catch (e) { toast('사진을 올리지 못했어요. 다른 사진으로 해 봐요.'); }
+}
+
+/* 피칭 */
+SV.pitch = () => { const p = room.state?.pitch || {}, cur = p.order?.[p.cur ?? -1];
+  return `<div class="card" style="text-align:center"><h2>🎤 피칭 시간</h2>
+   ${cur ? `<p>지금 발표</p><h1 style="color:var(--leaf)">${esc(gname(room, cur))}${cur === me.g ? ' (우리 모둠!)' : ''}</h1>` : '<p class="muted">발표 순서를 뽑고 있어요.</p>'}
+   ${p.order ? `<p class="muted">순서: ${p.order.map((g, i) => (i === p.cur ? '▶' : '') + esc(gname(room, g))).join(' → ')}</p>` : ''}
+   ${timerHTML(room.state?.timer)}
+   ${p.q ? `<div class="card" style="background:#FFFBEA;margin-top:10px"><b>🎲 투자자 질문</b><p class="big">${esc(p.q)}</p></div>` : ''}</div>`; };
+
+/* 펀딩 */
+SV.funding = () => {
+  const closed = room.state?.fundClosed, saved = room.funding?.[me.sid];
+  if (!fundLoaded) { fundAlloc = { ...(saved || {}) }; fundLoaded = true; }
+  const used = vals(fundAlloc).reduce((a, b) => a + Number(b || 0), 0);
+  const aw = room.state?.awards || {};
+  return `<div class="card"><h2>💰 투자하기</h2><p>나는 <b>5점</b>을 가지고 있어요. 우리 모둠 말고 <b>다른 모둠</b>에 나눠서 투자해요. (1점 = 1백만 원)</p>
+   ${closed ? '<p class="bad">투자가 마감됐어요.</p>' : ''}
+   ${groups(room).filter(g => g !== me.g).map(g => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef5ea"><b>${esc(gname(room, g))}</b>
+     <span class="row"><button class="ghost" ${closed ? 'disabled' : ''} onclick="fund(${g},-1)">−</button><span class="num" style="font-size:1.6rem;min-width:30px;text-align:center">${fundAlloc[g] || 0}</span><button ${closed ? 'disabled' : ''} onclick="fund(${g},1)">＋</button></span></div>`).join('')}
+   <p class="big">남은 점수: <b class="${used === 5 ? 'ok' : ''}">${5 - used}점</b></p>
+   ${closed ? '' : `<button class="sun" style="width:100%" ${used === 5 ? '' : 'disabled'} onclick="DB.set(P('funding/${me.sid}'),fundAlloc);toast('투자했어요! 마감 전까지 바꿀 수 있어요.')">${saved ? '투자 바꾸기' : '투자하기'}</button>`}
+   ${saved ? '<p class="ok">✅ 투자를 냈어요.</p>' : ''}</div>
+   ${aw.green || aw.debug ? `<div class="card"><h3>🏆 시상</h3><p>🌿 그린 임팩트상: <b>${aw.green ? esc(gname(room, aw.green)) : '?'}</b><br>🐞 베스트 디버거상: <b>${aw.debug ? esc(gname(room, aw.debug)) : '?'}</b></p></div>` : ''}`;
+};
+function fund(g, d) { const used = vals(fundAlloc).reduce((a, b) => a + Number(b || 0), 0); const n = (fundAlloc[g] || 0) + d; if (n < 0 || (d > 0 && used >= 5)) return; fundAlloc[g] = n; if (!n) delete fundAlloc[g]; render(); }
+
+/* 📋 우리 기획서 */
+function openPlan() {
+  const m = modal(`<h2>📋 ${esc(gname(room, me.g))} 기획서</h2><p class="muted">같은 모둠이 함께 써요. 칸을 벗어나면 자동 저장돼요.</p>
+   <div class="card"><h3>🏢 회사 소개</h3>${companyForm()}</div>
+   <div class="card"><h3>📝 발명품</h3>${planForm()}${Number(room.state?.session) >= 5 ? gemForm() : ''}</div>
+   <div class="card"><h3>🎤 피칭 대본</h3>${scriptForm()}</div>
+   <div class="card"><h3>🖼 로고·포스터</h3>${imgForm()}</div>
+   <button class="sticky-save" style="width:100%" data-close>닫기</button>`);
+  m.dataset.live = '';
+}
+
+/* ---------- 입력 저장 (화면 전체·기획서 창 공통) ---------- */
+document.addEventListener('change', e => {
+  const f = e.target.dataset?.f; if (!f || !me) return;
+  DB.set(P(`docs/${me.g}/${f.replace(/\./g, '/')}`), e.target.value.trim() || null);
+});
+const saveTimers = {};
+document.addEventListener('input', e => {
+  const fk = e.target.dataset?.f;
+  if (fk && me) { clearTimeout(saveTimers[fk]); const v = e.target.value; saveTimers[fk] = setTimeout(() => DB.set(P(`docs/${me.g}/${fk.replace(/\./g, '/')}`), v.trim() || null), 500); }
+  if (!e.target.dataset?.f?.startsWith('script.')) return;
+  let len = 0;
+  const sc = { ...(mydoc().script || {}) }; sc[e.target.dataset.f.split('.')[1]] = e.target.value;
+  len = SCRIPT_KEYS.reduce((a, k) => a + (sc[k.k] || '').length, 0);
+  document.querySelectorAll('#cnt').forEach(el => (el.textContent = `${len}자 · 약 ${Math.round(len / 5)}초`));
+  document.querySelectorAll('#cbar').forEach(el => { el.style.width = Math.min(100, len / 3) + '%'; el.classList.toggle('over', len > 300); });
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-chip]'); if (!c || !me) return;
+  const on = !c.classList.contains('on'); c.classList.toggle('on', on);
+  DB.set(P(`docs/${me.g}/${c.dataset.chip.replace(/\./g, '/')}`), on || null);
+});
+
+setInterval(() => room && tickTimers(room.state?.timer), 250);
+code ? enterRoom(code) : askRoom();
+</script>
+</body></html>
