@@ -81,3 +81,8 @@ body.student .wrap{max-width:640px;padding:12px}
 .charbar{height:14px;border-radius:8px;background:#e3f1dc;overflow:hidden}
 .charbar i{display:block;height:100%;background:var(--leaf)}
 .charbar i.over{background:var(--red)}
+.tabs button.now{border-bottom:5px solid var(--lime)}
+.nowbar{margin-top:10px;background:#fff;border-radius:14px;padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(14,59,46,.08)}
+.nowbar .num{font-size:1.5rem;color:var(--leaf)}
+.nowbar span{font-weight:700}
+.nowbar small{margin-left:auto;color:var(--muted)}

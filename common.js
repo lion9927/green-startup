@@ -101,6 +101,19 @@ const TABS = [
   { k: 'funding', n: '💰 펀딩·시상', s: 6, stu: true },
   { k: 'settings', n: '⚙️ 설정', s: 0, stu: false }
 ];
+/* 코스(4·6·8차시)별 활동 차시 */
+const COURSES = {
+  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, boar: 2, plan: 3, bug: 3, expo: 4, pitch: 4, funding: 4 } },
+  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, plan: '4·5', bug: 5, expo: 6, pitch: 6, funding: 6 } },
+  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, boar: 3, plan: '4·5', bug: 6, expo: 7, pitch: 8, funding: 8 } }
+};
+const courseOf = room => Number(room?.state?.course) || 6;
+const C = room => COURSES[courseOf(room)] || COURSES[6];
+const tabSess = (room, k) => C(room).s[k] || 0;
+const sessions = room => Array.from({ length: courseOf(room) }, (_, i) => i + 1);
+const gemOn = room => Number(room?.state?.session) >= C(room).gem;
+const tabName = k => (TABS.find(t => t.k === k) || {}).n || '';
+
 const SENSORS = [
   { k: 'light', n: '빛' }, { k: 'temp', n: '온도' }, { k: 'accel', n: '가속도' },
   { k: 'soil', n: '토양 수분' }, { k: 'mic', n: '마이크(소리)' }, { k: 'pir', n: 'PIR(인체 감지)' },

@@ -2,12 +2,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 마을 그린 스타트업 · 선생님</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=3"></script>
-<script src="common.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="common.js?v=4"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -23,26 +23,28 @@ function lobby() {
   <div class="top"><span class="title">🌱 우리 마을 그린 스타트업</span><span>선생님 화면</span></div>
   <div class="wrap" style="max-width:900px">
     <div class="card"><h2>새 반 만들기</h2>
-      <label>반 이름 (예: 3학년 2반)</label><input id="newTitle" placeholder="3학년 2반">
+      <label>반 이름 (예: 성덕중 3학년 2반)</label><input id="newTitle" placeholder="3학년 2반">
+      <label>몇 차시 수업인가요?</label><select id="newCourse"><option value="4">4차시 코스</option><option value="6" selected>6차시 코스</option><option value="8">8차시 코스</option></select>
       <div class="row" style="margin-top:12px"><button class="sun" onclick="createRoom()">＋ 반 만들기</button></div>
-      <p class="muted">반 하나를 1~6차시 내내 같이 써요. 점수는 차시가 바뀌어도 이어서 쌓여요.</p></div>
+      <p class="muted">반 하나를 처음부터 끝까지 같이 써요. 코스는 나중에 선생님 화면 위쪽에서 바꿀 수 있어요. 점수는 차시가 바뀌어도 이어서 쌓여요.</p></div>
     <div class="card"><h2>내 반 목록 (그린 스타트업 반만 보여요)</h2><div id="roomList" class="muted">불러오는 중…</div></div>
   </div>`;
   const u = DB.listRooms(rs => {
     const el = document.getElementById('roomList'); if (!el) return;
     const list = ents(rs).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
     el.innerHTML = list.length ? list.map(([c, r]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #e1eedb;padding:8px 0">
-      <span><b class="num" style="font-size:1.6rem">${c}</b> ${esc(r.title || '')} <span class="muted">${new Date(r.createdAt || 0).toLocaleDateString('ko-KR')} · ${r.state?.session || 1}차시</span></span>
+      <span><b class="num" style="font-size:1.6rem">${c}</b> ${esc(r.title || '')} <span class="muted">${new Date(r.createdAt || 0).toLocaleDateString('ko-KR')} · ${courseOf(r)}차시 코스 · 지금 ${r.state?.session || 1}차시</span></span>
       <span class="row"><button onclick="openRoom('${c}')">열기</button><button class="ghost small" onclick="deleteRoom('${c}')">삭제</button></span></div>`).join('') : '아직 만든 반이 없어요.';
   });
   unsubs.push(u);
 }
 async function createRoom() {
   const title = document.getElementById('newTitle').value.trim() || '우리 반';
+  const course = Number(document.getElementById('newCourse').value) || 6;
   let c;
   for (let i = 0; i < 30; i++) { c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await DB.get('rooms/' + c))) break; c = null; }
   if (!c) return toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.');
-  await DB.set('rooms/' + c, { app: APP, title, createdAt: now(), state: { tab: 'connect', session: 1, groupCount: 6 } });
+  await DB.set('rooms/' + c, { app: APP, title, createdAt: now(), state: { tab: 'connect', session: 1, groupCount: 6, course } });
   openRoom(c);
 }
 async function deleteRoom(c) {
@@ -88,14 +90,15 @@ function directInput(g) {
 function render() {
   if (!room) return;
   const s = st();
-  const tabsHTML = TABS.map(t => `<button class="${view === t.k ? 'on' : ''} ${t.stu && s.tab === t.k ? 'live' : ''}" onclick="go('${t.k}')">${t.n}${t.s ? ` <small>${t.s}차시</small>` : ''}${t.stu ? '<span class="stu">학생</span>' : ''}</button>`).join('');
+  const tabsHTML = TABS.map(t => `<button class="${view === t.k ? 'on' : ''} ${t.stu && s.tab === t.k ? 'live' : ''} ${tabSess(room, t.k) && String(tabSess(room, t.k)).split('·').includes(String(s.session || 1)) ? 'now' : ''}" onclick="go('${t.k}')">${t.n}${tabSess(room, t.k) ? ` <small>${tabSess(room, t.k)}차시</small>` : ''}${t.stu ? '<span class="stu">학생</span>' : ''}</button>`).join('');
   document.getElementById('app').innerHTML = `
   <div class="top">
     <span class="title">🌱 그린 스타트업</span>
     <span>${esc(room.title || '')}</span>
     <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
-    <span style="margin-left:auto">지금 주는 점수가 기록될 차시
-      <select onchange="setState({session:Number(this.value)})">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(s.session) === n ? 'selected' : ''}>${n}차시</option>`).join('')}</select></span>
+    <span style="margin-left:auto"><select title="코스" onchange="changeCourse(Number(this.value))">${[4, 6, 8].map(n => `<option value="${n}" ${courseOf(room) === n ? 'selected' : ''}>${n}차시 코스</option>`).join('')}</select>
+      지금 수업 차시(점수 기록·학생 화면 표시)
+      <select onchange="setState({session:Number(this.value)})">${sessions(room).map(n => `<option value="${n}" ${Number(s.session) === n ? 'selected' : ''}>${n}차시</option>`).join('')}</select></span>
     <button class="sun" onclick="presentMode()">🏅 발표 모드</button>
     <button class="lime" onclick="saveMenu()">💾 파일로 저장</button>
     <button class="ghost small" onclick="location.href='teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button>
@@ -106,6 +109,10 @@ function render() {
   if (presenting) presentMode(true);
 }
 window.render = render;
+function changeCourse(n) {
+  if (!confirm(`${n}차시 코스로 바꿀까요? 탭의 차시 표시가 바뀌어요. 점수는 그대로 남아요.`)) return render();
+  setState({ course: n, session: Math.min(Number(st().session) || 1, n) });
+}
 function go(k) {
   view = k;
   const t = TABS.find(x => x.k === k);
@@ -131,12 +138,13 @@ function boardCards(compact) {
 const VIEWS = {};
 VIEWS.board = () => {
   const sc = ents(room.scores).sort((a, b) => b[1].at - a[1].at);
-  const bySess = {}; groups(room).forEach(g => (bySess[g] = [0, 0, 0, 0, 0, 0, 0]));
+  const SS = Array.from({ length: Math.max(courseOf(room), ...sc.map(([, x]) => x.s || 1)) }, (_, i) => i + 1);
+  const bySess = {}; groups(room).forEach(g => (bySess[g] = Array(SS.length + 1).fill(0)));
   sc.forEach(([, x]) => { if (bySess[x.g]) bySess[x.g][x.s || 1] += Number(x.amt) || 0; });
   return `${boardCards(false)}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">
-   <div class="card"><h2>차시별 획득표</h2><table><tr><th>모둠</th>${[1, 2, 3, 4, 5, 6].map(n => `<th>${n}차시</th>`).join('')}<th>합계</th></tr>
-    ${groups(room).map(g => `<tr><td><b>${esc(gname(room, g))}</b></td>${[1, 2, 3, 4, 5, 6].map(n => `<td>${bySess[g][n] ? delta(bySess[g][n]) : '·'}</td>`).join('')}<td><b>${delta(bySess[g].reduce((a, b) => a + b, 0))}</b></td></tr>`).join('')}</table></div>
+   <div class="card"><h2>차시별 획득표</h2><table><tr><th>모둠</th>${SS.map(n => `<th>${n}차시</th>`).join('')}<th>합계</th></tr>
+    ${groups(room).map(g => `<tr><td><b>${esc(gname(room, g))}</b></td>${SS.map(n => `<td>${bySess[g][n] ? delta(bySess[g][n]) : '·'}</td>`).join('')}<td><b>${delta(bySess[g].reduce((a, b) => a + b, 0))}</b></td></tr>`).join('')}</table></div>
    <div class="card"><h2>최근 기록</h2>${sc.length ? sc.slice(0, 20).map(([id, x]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #eef5ea;padding:4px 0">
      <span><span class="rank" style="font-size:.8rem">${x.s || 1}차시</span> <b>${esc(gname(room, x.g))}</b> <span class="${x.amt < 0 ? 'bad' : 'ok'}">${delta(x.amt)}</span> ${esc(x.reason || '')} <span class="muted">${esc(x.memo || '')}</span></span>
      <button class="ghost small" onclick="if(confirm('이 기록을 지울까요?'))DB.remove(P('scores/${id}'))">✕</button></div>`).join('') : '<p class="muted">아직 기록이 없어요.</p>'}</div>
@@ -313,7 +321,7 @@ VIEWS.funding = () => {
 };
 function fundApply() {
   const ft = fundTotals(), up = {};
-  groups(room).forEach(g => (up['fund_' + g] = ft[g] ? { g, amt: ft[g] * FUND_UNIT, reason: '투자 펀딩', memo: ft[g] + '점', s: Number(st().session) || 6, at: now() } : null));
+  groups(room).forEach(g => (up['fund_' + g] = ft[g] ? { g, amt: ft[g] * FUND_UNIT, reason: '투자 펀딩', memo: ft[g] + '점', s: Number(st().session) || courseOf(room), at: now() } : null));
   DB.update(P('scores'), up); toast('현황판에 반영했어요. 다시 눌러도 두 번 쌓이지 않아요.');
 }
 function awardStage() {
@@ -347,13 +355,13 @@ async function resetScores() {
 async function resetAll() {
   if (!confirm('정말 완전히 처음으로 돌릴까요?\n학생, 점수, 기획서, 사진이 모두 사라지고 되돌릴 수 없어요.')) return;
   if (prompt('지우려면 방 번호를 입력해 주세요.') !== code) return toast('방 번호가 달라서 지우지 않았어요.');
-  await DB.set(P(), { app: APP, title: room.title || '', createdAt: room.createdAt || now(), state: { tab: 'connect', session: 1, groupCount: 6 } });
+  await DB.set(P(), { app: APP, title: room.title || '', createdAt: room.createdAt || now(), state: { tab: 'connect', session: 1, groupCount: 6, course: courseOf(room) } });
   await DB.remove('greenImgs/' + code); toast('완전히 처음으로 돌렸어요.');
 }
 
 /* ---------- 전체 활동 파일로 저장 ---------- */
 function saveMenu() {
-  modal(`<h2>💾 전체 활동 파일로 저장</h2><p>${esc(room.title || '')} (방 ${code})의 1~6차시 활동을 이 컴퓨터에 저장해요.</p>
+  modal(`<h2>💾 전체 활동 파일로 저장</h2><p>${esc(room.title || '')} (방 ${code})의 1~${courseOf(room)}차시 활동을 이 컴퓨터에 저장해요.</p>
    <div style="display:grid;gap:10px">
     <button class="sun" onclick="exportReport()">📄 활동 보고서 (보기·인쇄용 HTML)<br><small>순위, 점수 기록, 증거, 회사 소개, 기획서, 퀴즈, 버그, 대본, 로고·포스터, 펀딩·시상</small></button>
     <button onclick="exportCSV()">📊 점수 기록 (엑셀용 CSV)</button>
@@ -392,12 +400,13 @@ function exportReport() {
   const tbl = (head, rows) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
   const empty = '<p class="m">기록이 없어요.</p>';
   const sc = ents(r.scores).sort((a, b) => a[1].at - b[1].at);
-  const bySess = {}; G.forEach(g => (bySess[g] = [0, 0, 0, 0, 0, 0, 0])); sc.forEach(([, x]) => bySess[x.g] && (bySess[x.g][x.s || 1] += Number(x.amt) || 0));
+  const SS = Array.from({ length: Math.max(courseOf(r), ...sc.map(([, x]) => x.s || 1)) }, (_, i) => i + 1);
+  const bySess = {}; G.forEach(g => (bySess[g] = Array(SS.length + 1).fill(0))); sc.forEach(([, x]) => bySess[x.g] && (bySess[x.g][x.s || 1] += Number(x.amt) || 0));
   const ev = ents(r.evidence).sort((a, b) => a[1].at - b[1].at);
   const ft = fundTotals(), aw = r.state?.awards || {};
   let html = '';
   html += H('🏆 최종 순위 (기업가치)', tbl(['순위', '모둠', '기업가치'], rk.map(x => [x.rank + '위', esc(gname(r, x.g)), money(x.v)])));
-  html += H('📅 차시별 획득표', tbl(['모둠', '1차시', '2차시', '3차시', '4차시', '5차시', '6차시', '합계'], G.map(g => [esc(gname(r, g)), ...[1, 2, 3, 4, 5, 6].map(n => bySess[g][n] ? delta(bySess[g][n]) : '·'), delta(bySess[g].reduce((a, b) => a + b, 0))])));
+  html += H('📅 차시별 획득표', tbl(['모둠', ...SS.map(n => n + '차시'), '합계'], G.map(g => [esc(gname(r, g)), ...SS.map(n => bySess[g][n] ? delta(bySess[g][n]) : '·'), delta(bySess[g].reduce((a, b) => a + b, 0))])));
   html += H(`🧾 점수 기록 전체 (${sc.length}건)`, sc.length ? tbl(['시각', '차시', '모둠', '금액', '이유', '메모'], sc.map(([, x]) => [new Date(x.at).toLocaleString('ko-KR'), (x.s || 1) + '차시', esc(gname(r, x.g)), delta(x.amt), esc(x.reason), esc(x.memo)])) : empty);
   html += H(`👥 학생 명단 (${Object.keys(stus).length}명)`, tbl(['모둠', '학생'], G.map(g => [esc(gname(r, g)), vals(stus).filter(s => s.g === g).map(s => esc(s.nick)).join(', ') || '-'])));
   html += H(`🔍 에너지 낭비 탐정단 (${ev.length}개)`, ev.length ? tbl(['모둠', '학생', '어디서', '무엇이', '언제', '표시'], ev.map(([, x]) => [esc(gname(r, x.g)), esc(x.nick), esc(x.where), esc(x.what), esc(x.when), (x.star ? '★ ' : '') + (x.dup ? '중복' : '')])) : empty);
@@ -423,7 +432,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 .card{border:1px solid #d6e9cd;border-radius:12px;padding:10px 14px;margin:10px 0;break-inside:avoid}.m{color:#5d7a6c;font-size:13px}.pre{white-space:pre-line;background:#FFFBEA;padding:8px;border-radius:8px}
 .imgs{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0}img{max-width:300px;max-height:400px;border:1px solid #ddd;border-radius:8px}
 @media print{body{background:#fff}section{box-shadow:none;border:1px solid #ddd}}</style></head><body>
-<header><h1>🌱 우리 마을 그린 스타트업 활동 보고서</h1><div>${esc(r.title || '')} · 방 ${code} · 저장한 날 ${new Date().toLocaleString('ko-KR')} · ${G.length}개 모둠</div></header>${html}
+<header><h1>🌱 우리 마을 그린 스타트업 활동 보고서</h1><div>${esc(r.title || '')} · 방 ${code} · ${courseOf(r)}차시 코스 · 저장한 날 ${new Date().toLocaleString('ko-KR')} · ${G.length}개 모둠</div></header>${html}
 <p class="m">브라우저에서 Ctrl+P를 누르면 PDF로도 저장할 수 있어요.</p></body></html>`;
   download(baseName() + '_활동보고서.html', doc0, 'text/html');
 }
