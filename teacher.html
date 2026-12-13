@@ -2,12 +2,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 마을 그린 스타트업 · 선생님</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=5"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -25,6 +25,7 @@ function lobby() {
     <div class="card"><h2>새 반 만들기</h2>
       <label>반 이름 (예: 성덕중 3학년 2반)</label><input id="newTitle" placeholder="3학년 2반">
       <label>몇 차시 수업인가요?</label><select id="newCourse"><option value="4">4차시 코스</option><option value="6" selected>6차시 코스</option><option value="8">8차시 코스</option></select>
+      <label>모둠 수</label><select id="newGroups">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}모둠</option>`).join('')}</select>
       <div class="row" style="margin-top:12px"><button class="sun" onclick="createRoom()">＋ 반 만들기</button></div>
       <p class="muted">반 하나를 처음부터 끝까지 같이 써요. 코스는 나중에 선생님 화면 위쪽에서 바꿀 수 있어요. 점수는 차시가 바뀌어도 이어서 쌓여요.</p></div>
     <div class="card"><h2>내 반 목록 (그린 스타트업 반만 보여요)</h2><div id="roomList" class="muted">불러오는 중…</div></div>
@@ -41,10 +42,11 @@ function lobby() {
 async function createRoom() {
   const title = document.getElementById('newTitle').value.trim() || '우리 반';
   const course = Number(document.getElementById('newCourse').value) || 6;
+  const groupCount = Number(document.getElementById('newGroups').value) || 6;
   let c;
   for (let i = 0; i < 30; i++) { c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await DB.get('rooms/' + c))) break; c = null; }
   if (!c) return toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.');
-  await DB.set('rooms/' + c, { app: APP, title, createdAt: now(), state: { tab: 'connect', session: 1, groupCount: 6, course } });
+  await DB.set('rooms/' + c, { app: APP, title, createdAt: now(), state: { tab: 'connect', session: 1, groupCount, course } });
   openRoom(c);
 }
 async function deleteRoom(c) {
@@ -136,7 +138,8 @@ function boardCards(compact) {
   }).join('')}</div>`;
 }
 const VIEWS = {};
-VIEWS.board = () => {
+VIEWS.board = () => `<div class="card row" style="justify-content:flex-end;padding:8px 16px">${groupCountCtl()}</div>` + boardBody();
+const boardBody = () => {
   const sc = ents(room.scores).sort((a, b) => b[1].at - a[1].at);
   const SS = Array.from({ length: Math.max(courseOf(room), ...sc.map(([, x]) => x.s || 1)) }, (_, i) => i + 1);
   const bySess = {}; groups(room).forEach(g => (bySess[g] = Array(SS.length + 1).fill(0)));
@@ -167,7 +170,7 @@ VIEWS.connect = () => {
      <div class="num" style="font-size:4.5rem;color:var(--forest)">${code}</div><div class="muted">방 번호</div>
      <p style="word-break:break-all;font-size:.9rem">${esc(studentURL(code))}</p>
      ${DEMO ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(studentURL(code))}" target="_blank">학생 탭 열기(체험)</a>` : ''}</div>
-   <div class="card"><h2>들어온 학생 ${stus.length}명</h2>
+   <div class="card"><div class="row" style="justify-content:space-between"><h2>들어온 학생 ${stus.length}명</h2>${groupCountCtl()}</div>
      ${groups(room).map(g => { const m = stus.filter(x => x.g === g); return `<div style="margin:8px 0"><b>${esc(gname(room, g))}</b> <span class="muted">(${m.length}명)</span><div>${m.map(x => `<span class="chip">${esc(x.nick)}</span>`).join('') || '<span class="muted">아직 없어요</span>'}</div></div>`; }).join('')}</div></div>`;
 };
 AFTER.connect = () => makeQR(document.getElementById('qrBig'), studentURL(code), 320);
@@ -334,7 +337,16 @@ function awardStage() {
 }
 
 /* 11. 설정 */
-VIEWS.settings = () => `<div class="card"><h2>모둠 수</h2><div class="row">${[2, 3, 4, 5, 6, 7, 8].map(n => `<button class="${gc(room) === n ? '' : 'ghost'}" onclick="setState({groupCount:${n}})">${n}모둠</button>`).join('')}</div></div>
+function groupCountCtl() {
+  return `<span class="row"><b>모둠 수</b><button class="ghost" onclick="setGroupCount(gc(room)-1)">−</button><span class="num" style="font-size:1.8rem;min-width:40px;text-align:center">${gc(room)}</span><button class="ghost" onclick="setGroupCount(gc(room)+1)">＋</button></span>`;
+}
+function setGroupCount(n) {
+  n = Math.max(2, Math.min(8, n)); if (n === gc(room)) return;
+  const out = vals(room.students).filter(s => s.g > n).length;
+  if (out && !confirm(`${n + 1}모둠 이상에 들어온 학생 ${out}명은 모둠을 다시 골라야 해요. 바꿀까요?`)) return;
+  setState({ groupCount: n });
+}
+VIEWS.settings = () => `<div class="card"><h2>모둠 수</h2><div class="row">${[2, 3, 4, 5, 6, 7, 8].map(n => `<button class="${gc(room) === n ? '' : 'ghost'}" onclick="setGroupCount(${n})">${n}모둠</button>`).join('')}</div></div>
  <div class="card"><h2>모둠 이름 바꾸기</h2><p class="muted">회사 소개에서 회사 이름을 저장하면 그 이름이 먼저 보여요.</p>
   <div class="grid">${groups(room).map(g => `<div><label>${g}모둠</label><input value="${esc(room.groupNames?.[g] || '')}" placeholder="${g}모둠" onchange="DB.set(P('groupNames/${g}'),this.value.trim()||null)"></div>`).join('')}</div></div>
  <div class="card"><h2>반 이름</h2><input value="${esc(room.title || '')}" onchange="DB.set(P('title'),this.value.trim())"></div>
