@@ -124,17 +124,19 @@ const SN = k => (SENSORS.find(s => s.k === k) || {}).n || k;
 const OUTPUTS = ['LED 화면', '스피커(소리)', '서보 모터', '네오픽셀 불빛', '팬(모터)', '무선 알림', '릴레이(전원 끄기)'];
 const PINS = ['P0', 'P1', 'P2', 'P8', 'P12', 'P13', 'P14', 'P15', 'P16'];
 const IN_PARTS = [
-  { n: '인체 감지(PIR) 센서', ext: 1 }, { n: '토양 수분 센서', ext: 1 }, { n: '초음파 센서', ext: 1, note: '초음파 센서는 신호선이 2개(Trig·Echo)라서 핀 2개를 써요. 남은 하나는 옆 핀에 꽂아요.' },
-  { n: '조도(빛) 센서 모듈', ext: 1 }, { n: '레버 스위치·버튼 모듈', ext: 1 },
+  { n: '인체 감지 센서 (PIR)', ext: 1 }, { n: '초음파 센서', ext: 1, note: '초음파 센서는 신호선이 2개(Trig·Echo)라서 핀 2개를 써요. 남은 하나는 옆 핀에 꽂아요.' },
+  { n: '토양 수분 센서', ext: 1 }, { n: '레버 스위치', ext: 1 },
   { n: '마이크로비트 내장 센서 (빛·온도·소리·기울기·나침반·A/B 버튼)', ext: 0 }
 ];
 const OUT_PARTS = [
-  { n: 'LED 모듈', ext: 1 }, { n: '부저', ext: 1 }, { n: '서보 모터', ext: 1, note: '서보 모터는 힘이 많이 필요해요. V는 5V(또는 외부 전원)를 써요.' },
-  { n: 'DC 모터(팬) 모듈', ext: 1, note: '모터는 힘이 많이 필요해요. 외부 전원(배터리)을 쓰고 G는 꼭 같이 이어요.' },
-  { n: '네오픽셀 불빛', ext: 1 }, { n: '릴레이 모듈', ext: 1 },
+  { n: 'LED 모듈', ext: 1 }, { n: '부저', ext: 1 },
+  { n: 'DC 모터 모듈 (+프로펠러)', ext: 1, note: '모터는 힘이 많이 필요해요. Power:bit에 건전지를 넣어 전원을 주고, 프로펠러는 모터 축에 끼워요.' },
   { n: '마이크로비트 내장 출력 (LED 화면·스피커·무선)', ext: 0 }
 ];
-const partOf = (list, n) => list.find(x => x.n === n);
+const KIT = ['초음파 센서', '확장 보드', 'Power:bit', '토양 수분 센서', '인체 감지 센서', '레버 스위치', '부저', 'LED 모듈', 'DC 모터 모듈', '점퍼선', 'USB 케이블', '3가닥 연결선', '악어클립선', '프로펠러'];
+const KIT_IMG = 'kit.jpg';
+const PART_OLD = { '인체 감지(PIR) 센서': '인체 감지 센서 (PIR)', '레버 스위치·버튼 모듈': '레버 스위치', 'DC 모터(팬) 모듈': 'DC 모터 모듈 (+프로펠러)' };
+const partOf = (list, n) => list.find(x => x.n === (PART_OLD[n] || n));
 function wiringSVG(p) {
   const ip = partOf(IN_PARTS, p?.inPart), op = partOf(OUT_PARTS, p?.outPart);
   const px = pin => 34 + PINS.indexOf(pin) * 31, rowY = { S: 196, V: 216, G: 236 }, col = { S: '#F2C230', V: '#D93B3B', G: '#222' };
