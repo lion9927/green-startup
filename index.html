@@ -98,7 +98,8 @@ const SV = {};
 const fieldIn = (f, label, ph, ta) => `<label>${label}</label>${ta ? `<textarea data-f="${f}" placeholder="${esc(ph)}">${esc(D(f))}</textarea>` : `<input data-f="${f}" value="${esc(D(f))}" placeholder="${esc(ph)}">`}`;
 const savedNote = '<p class="muted" style="font-size:.85rem">✍️ 칸을 벗어나면 자동으로 저장돼요. 우리 모둠 친구들과 함께 써요.</p>';
 
-SV.connect = () => `<div class="card" style="text-align:center"><h2>들어왔어요! 🎉</h2><p>선생님이 활동을 시작하면 화면이 자동으로 바뀌어요.</p><p class="muted">우리 모둠: <b>${esc(gname(room, me.g))}</b></p></div>`;
+SV.connect = () => `<div class="card" style="text-align:center"><h2>들어왔어요! 🎉</h2><p>선생님이 활동을 시작하면 화면이 자동으로 바뀌어요.</p><p class="muted">우리 모둠: <b>${esc(gname(room, me.g))}</b></p></div>
+<div class="card" style="text-align:center"><h2>🎯 1차시 퀴즈앤</h2><p>선생님이 알려 주는 <b>PIN 번호</b>를 넣고 퀴즈에 참여해요!</p><a href="https://www.quizn.show/quz/pin/gamePinForm.do" target="_blank" rel="noopener"><button class="sun" style="width:100%">🎯 퀴즈앤 참여하기</button></a></div>`;
 
 /* 에너지 탐정단 */
 SV.evidence = () => {
