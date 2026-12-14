@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=22"></script>
-<script src="common.js?v=22"></script>
+<script src="config.js?v=23"></script>
+<script src="common.js?v=23"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -220,7 +220,7 @@ function wPick(key, v) {
 }
 function kitZoom() { modal(`<img src="${KIT_IMG}" style="width:100%">`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '98vw'; b.style.width = '98vw'; }); }
 const kitCard = () => { const k = mydoc().kit || {}; const row = (mode, label) => { const cur = k[mode] || {}, n = KIT.filter((_, i) => cur[i]).length; return `<div style="margin-top:10px"><b>${label}</b> <span class="muted">${n}/${KIT.length}</span> ${n === KIT.length ? '✅' : ''}<div>${KIT.map((x, i) => `<span class="chip ${cur[i] ? 'on' : ''}" style="font-size:.85rem" onclick="DB.set(P('docs/${me.g}/kit/${mode}/${i}'),${!cur[i]}||null)">${i + 1}. ${x}</span>`).join('')}</div></div>`; };
-  return `<details class="card" style="background:#EEF4FB"><summary><b>🧰 조립 전에: 키트 부품 살펴보기 · 부품 체크</b></summary>
+  return `<details class="card" style="background:#EEF4FB" ${window.kitOpen ? 'open' : ''} ontoggle="window.kitOpen=this.open"><summary><b>🧰 조립 전에: 키트 부품 살펴보기 · 부품 체크</b></summary>
   <img src="${KIT_IMG}" alt="키트 부품 14가지" style="width:100%;border-radius:12px;margin-top:10px;cursor:zoom-in" onclick="kitZoom()">
   <p class="muted" style="font-size:.85rem">그림을 누르면 크게 보여요. 1번부터 14번까지 순서대로 확인해요.</p>
   ${row('start', '📦 수업 시작: 우리 모둠에 있어요')}${row('end', '🔙 수업 끝: 상자에 다 넣었어요')}</details>`; };
