@@ -121,6 +121,51 @@ const SENSORS = [
 ];
 const SN = k => (SENSORS.find(s => s.k === k) || {}).n || k;
 const OUTPUTS = ['LED 화면', '스피커(소리)', '서보 모터', '네오픽셀 불빛', '팬(모터)', '무선 알림', '릴레이(전원 끄기)'];
+const PINS = ['P0', 'P1', 'P2', 'P8', 'P12', 'P13', 'P14', 'P15', 'P16'];
+const IN_PARTS = [
+  { n: '인체 감지(PIR) 센서', ext: 1 }, { n: '토양 수분 센서', ext: 1 }, { n: '초음파 센서', ext: 1, note: '초음파 센서는 신호선이 2개(Trig·Echo)라서 핀 2개를 써요. 남은 하나는 옆 핀에 꽂아요.' },
+  { n: '조도(빛) 센서 모듈', ext: 1 }, { n: '레버 스위치·버튼 모듈', ext: 1 },
+  { n: '마이크로비트 내장 센서 (빛·온도·소리·기울기·나침반·A/B 버튼)', ext: 0 }
+];
+const OUT_PARTS = [
+  { n: 'LED 모듈', ext: 1 }, { n: '부저', ext: 1 }, { n: '서보 모터', ext: 1, note: '서보 모터는 힘이 많이 필요해요. V는 5V(또는 외부 전원)를 써요.' },
+  { n: 'DC 모터(팬) 모듈', ext: 1, note: '모터는 힘이 많이 필요해요. 외부 전원(배터리)을 쓰고 G는 꼭 같이 이어요.' },
+  { n: '네오픽셀 불빛', ext: 1 }, { n: '릴레이 모듈', ext: 1 },
+  { n: '마이크로비트 내장 출력 (LED 화면·스피커·무선)', ext: 0 }
+];
+const partOf = (list, n) => list.find(x => x.n === n);
+function wiringSVG(p) {
+  const ip = partOf(IN_PARTS, p?.inPart), op = partOf(OUT_PARTS, p?.outPart);
+  const px = pin => 34 + PINS.indexOf(pin) * 31, rowY = { S: 196, V: 216, G: 236 }, col = { S: '#F2C230', V: '#D93B3B', G: '#222' };
+  const part = (x, y, part, pin, kind, color) => {
+    if (!part) return `<rect x="${x}" y="${y}" width="150" height="72" rx="12" fill="#f4f6f3" stroke="#bbb" stroke-dasharray="5 4"/><text x="${x + 75}" y="${y + 32}" text-anchor="middle" font-size="13" fill="#888">${kind} 부품</text><text x="${x + 75}" y="${y + 52}" text-anchor="middle" font-size="12" fill="#aaa">아래에서 골라요</text>`;
+    const name = part.n.length > 13 ? part.n.slice(0, 12) + '…' : part.n;
+    let s = `<rect x="${x}" y="${y}" width="150" height="72" rx="12" fill="${color}" stroke="#0E3B2E" stroke-width="2"/><text x="${x + 82}" y="${y + 20}" text-anchor="middle" font-size="11" fill="#0E3B2E" font-weight="700">${kind}</text><text x="${x + 82}" y="${y + 38}" text-anchor="middle" font-size="12.5" fill="#0E3B2E" font-weight="900">${esc(name)}</text>`;
+    if (!part.ext) return s + `<text x="${x + 82}" y="${y + 58}" text-anchor="middle" font-size="11" fill="#1F8A4C">마이크로비트 안에 있어요 · 연결 없음</text>`;
+    s += `<text x="${x + 82}" y="${y + 58}" text-anchor="middle" font-size="11" fill="#0E3B2E">${pin ? pin + '에 연결' : '핀을 골라요'}</text>`;
+    ['S', 'V', 'G'].forEach((k, i) => { const yy = y + 16 + i * 20; s += `<circle cx="${x}" cy="${yy}" r="5" fill="${col[k]}"/><text x="${x + 9}" y="${yy + 4}" font-size="10" font-weight="700" fill="${col[k] === '#222' ? '#222' : col[k]}">${k}</text>`;
+      if (pin && PINS.includes(pin)) { const sx = px(pin), sy = rowY[k]; s += `<path d="M${sx} ${sy} C ${sx + 70} ${sy}, ${x - 50} ${yy}, ${x - 5} ${yy}" fill="none" stroke="${col[k]}" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>`; } });
+    return s;
+  };
+  return `<svg viewBox="0 0 530 290" style="width:100%;max-width:620px;display:block;margin:0 auto;background:#fff;border-radius:14px">
+   <rect x="80" y="14" width="160" height="110" rx="10" fill="#1d1d1d"/><text x="160" y="34" text-anchor="middle" font-size="11" fill="#fff">micro:bit</text>
+   ${[0,1,2,3,4].map(r => [0,1,2,3,4].map(c => `<rect x="${130 + c * 13}" y="${44 + r * 13}" width="7" height="7" rx="1.5" fill="#E8483B" opacity=".85"/>`).join('')).join('')}
+   <circle cx="104" cy="80" r="9" fill="#555"/><text x="104" y="84" text-anchor="middle" font-size="10" fill="#fff">A</text><circle cx="216" cy="80" r="9" fill="#555"/><text x="216" y="84" text-anchor="middle" font-size="10" fill="#fff">B</text>
+   <rect x="12" y="124" width="296" height="128" rx="10" fill="#3a3a3a"/><text x="160" y="142" text-anchor="middle" font-size="11" fill="#fff">확장 보드</text>
+   ${PINS.map(pn => { const x = px(pn), on = pn === p?.inPin || pn === p?.outPin; return `<text x="${x}" y="${178}" text-anchor="middle" font-size="11" font-weight="${on ? 900 : 400}" fill="${on ? '#FFC93C' : '#ddd'}">${pn.slice(1)}</text>${['S', 'V', 'G'].map(k => `<circle cx="${x}" cy="${rowY[k]}" r="6" fill="${col[k]}" stroke="${on ? '#fff' : 'none'}" stroke-width="2"/>`).join('')}`; }).join('')}
+   <text x="20" y="200" font-size="9" fill="#F2C230">S</text><text x="20" y="220" font-size="9" fill="#ff8080">V</text><text x="20" y="240" font-size="9" fill="#bbb">G</text>
+   ${part(365, 40, ip, p?.inPin, '📡 입력', '#E3F0FF')}${part(365, 172, op, p?.outPin, '💡 출력', '#FFF4D6')}
+   <text x="12" y="276" font-size="11" fill="#0E3B2E"><tspan fill="#C99A00" font-weight="700">● S 노랑 = 신호</tspan>   <tspan fill="#D93B3B" font-weight="700">● V 빨강 = 전원(+)</tspan>   <tspan font-weight="700">● G 검정 = 접지(-, GND)</tspan></text></svg>`;
+}
+function wiringNotes(p) {
+  const ip = partOf(IN_PARTS, p?.inPart), op = partOf(OUT_PARTS, p?.outPart), L = [];
+  if (ip?.ext && p.inPin) L.push(`📡 ${ip.n}: S → <b>${p.inPin}</b> 노란 S열, V → 같은 줄 빨간 V, G → 같은 줄 검은 G`);
+  if (op?.ext && p.outPin) L.push(`💡 ${op.n}: S → <b>${p.outPin}</b> 노란 S열, V → 같은 줄 빨간 V, G → 같은 줄 검은 G`);
+  if (ip?.ext && op?.ext && p.inPin && p.inPin === p.outPin) L.push('<span class="bad">⚠️ 입력과 출력이 같은 핀이에요. 다른 핀으로 바꿔요.</span>');
+  [ip, op].forEach(x => x?.note && L.push('⚡ ' + x.note));
+  return L;
+}
+const WIRE_CHECK = ['전원을 끄고 마이크로비트를 확장 보드에 끼웠어요', '신호선(S)을 코드와 같은 핀 번호에 꽂았어요', '전원(V, 빨강)과 접지(G, 검정)를 바꿔 꽂지 않았어요', '선생님과 확인한 뒤 전원을 켜고 시험했어요'];
 const QUIZ = [
   { q: '밤에 골목이 어두워서 무서워요.', a: 'light', e: '빛 센서로 어두워지는 걸 알아채서 가로등을 자동으로 켤 수 있어요.' },
   { q: '교실이 너무 더워요. 에어컨을 언제 켜야 할지 모르겠어요.', a: 'temp', e: '온도 센서로 기준 온도를 넘으면 알려 주거나 팬을 켤 수 있어요.' },
@@ -277,8 +322,8 @@ function codePrompt(room, g) {
   const sen = p.inSensor || sensorList(p).map(SN).join(', ') || '';
   return `우리는 중학생 모둠이고 마이크로비트로 생활 속 불편함을 해결하려고 해.
 불편함: ${p.problem || '(          )'}
-입력 센서: ${sen || '(      )'} 센서, 핀 (${p.inPin || '   '})
-출력: ${p.outName || outputList(p).join(', ') || '(      )'}, 핀 (${p.outPin || '   '})
+입력 센서: ${p.inPart ? p.inPart + (sen ? ' (' + sen + ')' : '') : (sen ? sen + ' 센서' : '(      ) 센서')}, 핀 (${partOf(IN_PARTS, p.inPart)?.ext === 0 ? '내장' : p.inPin || '   '})
+출력: ${p.outPart ? p.outPart + (p.outName ? ' (' + p.outName + ')' : '') : (p.outName || outputList(p).join(', ') || '(      )')}, 핀 (${partOf(OUT_PARTS, p.outPart)?.ext === 0 ? '내장' : p.outPin || '   '})
 원하는 작동: ${p.rule || '(센서)가 (조건)이면 (출력)이 된다'}
 ① 입력-제어-출력 표로 정리해 줘
 ② MakeCode 블록 이름으로, 10개 이하로 알려 줘`;

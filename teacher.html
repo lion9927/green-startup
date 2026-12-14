@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=15"></script>
-<script src="common.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="common.js?v=16"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -346,6 +346,7 @@ VIEWS.plan = () => `<div class="grid" style="grid-template-columns:repeat(auto-f
   <p class="present" style="font-size:1.4rem">${esc(declaration(p))}</p>
   <p>🎯 ${esc(p.problem || '-')}<br>⚙️ 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 ${esc(p.how || '-')}</p>
   ${p.rule ? `<p>⚙️ 작동: ${esc(p.rule)} <span class="muted">(입력 ${esc(p.inPin || '-')} → 출력 ${esc(p.outPin || '-')})</span></p>` : ''}
+  ${p.inPart || p.outPart ? `<details><summary><b>🔌 연결도 보기</b> <span class="muted">(${esc(p.inPart || '-')} ${esc(p.inPin || '')} → ${esc(p.outPart || '-')} ${esc(p.outPin || '')}, 확인 ${Object.keys(p.wcheck || {}).length}/4)</span></summary>${wiringSVG(p)}${wiringNotes(p).map(x => `<p style="margin:4px 0">${x}</p>`).join('')}</details>` : ''}
   ${codeBtn(g)}
   ${p.gemRec || p.finalSensor ? `<p class="muted">🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: <b>${esc(p.finalSensor || '-')}</b><br>이유: ${esc(p.reason || '-')}</p>` : ''}</div>`; }).join('')}</div>`;
 
