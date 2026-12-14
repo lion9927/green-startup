@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=18"></script>
-<script src="common.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="common.js?v=19"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -162,8 +162,8 @@ SV.battle = () => {
   const sm = room.state?.sm, live = smLive(sm), mine = room.sm?.[me.sid], R = smRank(room), my = R.findIndex(x => x.g === me.g);
   if (live) return `<div class="card" style="text-align:center"><h2>🎮 센서 대항전 진행 중!</h2><p>게임 화면이 안 보이면 아래 버튼을 눌러요.</p><button class="sun" onclick="smShow(true)">🎮 게임 화면 열기</button></div>`;
   if (!sm?.round) return `<div class="card" style="text-align:center"><h2>🎮 센서 마스터 모둠 대항전</h2><p>선생님이 <b>시작</b>을 누르면 게임이 열려요!</p>
-    <div class="muted" style="text-align:left;font-size:.92rem">• 각자 휴대폰으로 센서 문제를 풀어요.<br>• 빨리 맞히면 보너스, 연속으로 맞히면 콤보 2배·3배!<br>• 목숨을 다 쓰면 다시 도전할 수 있어요. <b>내 최고 점수</b>가 들어가요.<br>• 모둠 점수 = 모둠 친구들 최고 점수의 <b>평균</b>. 서로 알려 주며 해요!</div></div>`;
-  return `<div class="card" style="text-align:center"><h2>${sm.on ? '⏰ 시간 끝!' : '⏸ 대항전이 멈췄어요'}</h2><p>내 최고 점수 <b class="num" style="font-size:1.6rem">${mine?.best || 0}점</b></p><p>우리 모둠 <b>${my + 1}위</b> · 평균 ${R[my]?.avg || 0}점</p></div>
+    <div class="muted" style="text-align:left;font-size:.92rem">• 각자 휴대폰으로 센서 문제를 풀어요.<br>• 빨리 맞히면 보너스, 연속으로 맞히면 콤보 2배·3배!<br>• 27문제를 <b>끝까지</b> 풀어요. 틀려도 탈락 없이 다음 문제로 가요.<br>• 모둠 점수 = 모둠 친구들 점수의 <b>평균</b>. 서로 알려 주며 해요!</div></div>`;
+  return `<div class="card" style="text-align:center"><h2>🏁 대항전이 끝났어요!</h2><p>내 최고 점수 <b class="num" style="font-size:1.6rem">${mine?.best || 0}점</b></p><p>우리 모둠 <b>${my + 1}위</b> · 평균 ${R[my]?.avg || 0}점</p></div>
    <div class="card"><h3>모둠 순위</h3>${R.map((x, i) => `<div class="row" style="justify-content:space-between;${x.g === me.g ? 'font-weight:900' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '위'} <span style="color:${gcolor(x.g)}">●</span> ${esc(gname(room, x.g))}</span><span>${x.avg}점 (${x.n}명)</span></div>`).join('')}</div>`;
 };
 let smFrame = null, smRound = null, smHidden = false;
@@ -184,18 +184,18 @@ function smSync() {
   }
   w.style.display = smHidden ? 'none' : 'flex';
   const R = smRank(room), my = R.findIndex(x => x.g === me.g), info = document.getElementById('smInfo');
-  if (info) info.textContent = `⏱ ${fmtTime(smLeft(sm))} · 내 최고 ${room.sm?.[me.sid]?.best || 0}점 · 우리 모둠 ${my + 1}위`;
+  if (info) info.textContent = `📝 ${room.sm?.[me.sid]?.done || 0}/${SM_QN} · 내 최고 ${room.sm?.[me.sid]?.best || 0}점 · 우리 모둠 ${my + 1}위`;
 }
 window.addEventListener('message', e => {
   const d = e.data; if (!d || !d.sm || !smFrame || e.source !== smFrame.contentWindow) return;
   const sm = room?.state?.sm; if (!smLive(sm)) return;
   const old = room.sm?.[me.sid] || {}, same = old.round === sm.round;
   const best = Math.max(same ? old.best || 0 : 0, d.score), maxCombo = Math.max(same ? old.maxCombo || 0 : 0, d.maxCombo);
-  DB.set(P('sm/' + me.sid), { g: me.g, nick: me.nick, round: sm.round, best, cur: d.score, combo: d.combo, maxCombo, right: (same ? old.right || 0 : 0) + (d.type === 'right' ? 1 : 0), plays: (same ? old.plays || 0 : 0) + (d.type === 'start' ? 1 : 0), at: now() });
+  DB.set(P('sm/' + me.sid), { g: me.g, nick: me.nick, round: sm.round, best, cur: d.score, combo: d.combo, maxCombo, right: d.right || 0, done: d.total || 0, fin: (same && old.fin) || d.type === 'clear' || null, plays: (same ? old.plays || 0 : 0) + (d.type === 'start' ? 1 : 0), at: now() });
   const feed = t => DB.set(P('smFeed/' + uid()), { g: me.g, nick: me.nick, t, round: sm.round, at: now() });
   if (d.type === 'right' && [3, 5, 8, 12, 20].includes(d.combo)) feed(`🔥 ${d.combo}콤보!`);
   if (d.type === 'stage') feed(`🏁 ${d.st}단계 클리어!`);
-  if (d.type === 'clear') feed(`🏆 5단계 올클리어! ${d.score}점`);
+  if (d.type === 'clear') feed(`🏁 ${SM_QN}문제 완주! ${d.score}점`);
 });
 setInterval(() => room && me && smSync(), 500);
 

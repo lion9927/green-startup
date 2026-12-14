@@ -169,12 +169,13 @@ function wiringNotes(p) {
 const WIRE_CHECK = ['전원을 끄고 마이크로비트를 확장 보드에 끼웠어요', '신호선(S)을 코드와 같은 핀 번호에 꽂았어요', '전원(V, 빨강)과 접지(G, 검정)를 바꿔 꽂지 않았어요', '선생님과 확인한 뒤 전원을 켜고 시험했어요'];
 function smRank(room) {
   const rd = room?.state?.sm?.round, per = {};
-  groups(room).forEach(g => (per[g] = { g, sum: 0, n: 0, top: null }));
-  vals(room?.sm).filter(x => x.round === rd && per[x.g]).forEach(x => { const p = per[x.g]; p.sum += x.best || 0; p.n++; if (!p.top || (x.best || 0) > (p.top.best || 0)) p.top = x; });
+  groups(room).forEach(g => (per[g] = { g, sum: 0, n: 0, fin: 0, top: null }));
+  vals(room?.sm).filter(x => x.round === rd && per[x.g]).forEach(x => { const p = per[x.g]; p.sum += x.best || 0; p.n++; if (x.fin) p.fin++; if (!p.top || (x.best || 0) > (p.top.best || 0)) p.top = x; });
   return Object.values(per).map(p => ({ ...p, avg: p.n ? Math.round(p.sum / p.n) : 0 })).sort((a, b) => b.avg - a.avg || b.n - a.n);
 }
 const smLeft = sm => (sm?.on && sm.end ? Math.max(0, (sm.end - now()) / 1000) : 0);
-const smLive = sm => !!(sm?.on && smLeft(sm) > 0);
+const smLive = sm => !!(sm?.on && !sm.stop);
+const SM_QN = 27;
 const QUIZ = [
   { q: '밤에 골목이 어두워서 무서워요.', a: 'light', e: '빛 센서로 어두워지는 걸 알아채서 가로등을 자동으로 켤 수 있어요.' },
   { q: '교실이 너무 더워요. 에어컨을 언제 켜야 할지 모르겠어요.', a: 'temp', e: '온도 센서로 기준 온도를 넘으면 알려 주거나 팬을 켤 수 있어요.' },

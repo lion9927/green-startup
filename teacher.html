@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=18"></script>
-<script src="common.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="common.js?v=19"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -345,27 +345,24 @@ VIEWS.battle = () => {
   const sm = st().sm || {}, live = smLive(sm), R = smRank(room), max = Math.max(1, ...R.map(x => x.avg));
   const players = vals(room.sm).filter(x => x.round === sm.round), feed = vals(room.smFeed).filter(x => x.round === sm.round).sort((a, b) => b.at - a.at).slice(0, 7);
   const mvp = players.slice().sort((a, b) => (b.best || 0) - (a.best || 0))[0], comboK = players.slice().sort((a, b) => (b.maxCombo || 0) - (a.maxCombo || 0))[0];
-  const ended = sm.round && !live, dur = sm.dur || 180, left = live ? smLeft(sm) : sm.round ? 0 : dur;
-  return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🎮 센서 마스터 모둠 대항전</h2><div class="muted">학생 휴대폰에 게임이 열려요. 모둠 점수 = 모둠원 <b>최고 점수의 평균</b> · 참여 ${players.length}명</div></div>
-   <span class="row">${live ? '' : `<select id="smDur" style="width:auto">${[[120, '2분'], [180, '3분'], [300, '5분']].map(([v, n]) => `<option value="${v}" ${v === dur ? 'selected' : ''}>${n}</option>`).join('')}</select>`}
-   ${live ? '<button class="danger" onclick="smStop()">⏹ 끝내기</button>' : `<button class="sun" onclick="smStart()">▶ ${sm.round ? '새 판 시작' : '시작'}</button>`}</span></div>
+  const ended = sm.round && !live, fin = players.filter(x => x.fin).length;
+  return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🎮 센서 마스터 모둠 대항전</h2><div class="muted">학생 휴대폰에 게임이 열려요. 모두 ${SM_QN}문제를 끝까지 풀어요. 모둠 점수 = 모둠원 점수의 <b>평균</b> · 참여 ${players.length}명 · 완주 ${fin}명</div></div>
+   <span class="row">${live ? '<button class="danger" onclick="smStop()">⏹ 끝내기</button>' : `<button class="sun" onclick="smStart()">▶ ${sm.round ? '새 판 시작' : '시작'}</button>`}</span></div>
    <div class="grid" style="grid-template-columns:2fr 1fr">
-    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏁 모둠 레이스</h3><span class="num smT" style="font-size:${live && left <= 10 ? '3.2rem;color:#C0392B' : '2.2rem'}">${fmtTime(left)}</span></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏁 모둠 레이스</h3><span class="num" style="font-size:2rem">🏁 완주 ${fin}/${players.length}명</span></div>
      ${R.map((x, i) => `<div style="display:flex;align-items:center;gap:10px;margin:10px 0"><span style="width:2.2em;font-size:1.5rem;text-align:center">${x.avg ? ['🥇', '🥈', '🥉'][i] || i + 1 : '·'}</span><span style="width:8em;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:${gcolor(x.g)}">●</span> ${esc(gname(room, x.g))}</span>
-      <div style="flex:1;height:34px;background:#e9f1e6;border-radius:17px;overflow:hidden"><i style="display:block;height:100%;width:${x.avg / max * 100}%;background:${gcolor(x.g)};border-radius:17px;transition:width .6s"></i></div><b class="num" style="width:4.5em;text-align:right;font-size:1.3rem">${x.avg}</b><span class="muted" style="width:3em">${x.n}명</span></div>`).join('')}</div>
+      <div style="flex:1;height:34px;background:#e9f1e6;border-radius:17px;overflow:hidden"><i style="display:block;height:100%;width:${x.avg / max * 100}%;background:${gcolor(x.g)};border-radius:17px;transition:width .6s"></i></div><b class="num" style="width:4.5em;text-align:right;font-size:1.3rem">${x.avg}</b><span class="muted" style="width:7.5em">${x.n}명 · 완주 ${x.fin}</span></div>`).join('')}</div>
     <div class="card"><h3 style="margin-top:0">📣 실시간 소식</h3>${feed.map(f => `<div style="padding:6px 0;border-bottom:1px solid #e3eee0;font-size:1.05rem"><span style="color:${gcolor(f.g)}">●</span> <b>${esc(f.nick)}</b> ${esc(f.t)}</div>`).join('') || '<p class="muted">시작하면 콤보·단계 클리어 소식이 떠요.</p>'}</div></div>
-   ${live && left <= 10 ? `<div class="present" style="text-align:center;font-size:6rem;color:#C0392B" class="smBig">${Math.ceil(left)}</div>` : ''}
    ${ended && R[0]?.avg ? `<div class="card" style="background:#FFFBEA;border:4px solid var(--sun);text-align:center"><h2>🏆 대항전 결과</h2>
      <div class="row" style="justify-content:center;gap:30px;font-size:1.6rem">${R.slice(0, 3).filter(x => x.avg).map((x, i) => `<div>${['🥇', '🥈', '🥉'][i]}<br><b>${esc(gname(room, x.g))}</b><br><span class="num">${x.avg}점</span></div>`).join('')}</div>
      <p style="font-size:1.2rem">⭐ MVP <b>${esc(mvp?.nick || '-')}</b> (${esc(gname(room, mvp?.g))}, ${mvp?.best || 0}점) · 🔥 콤보왕 <b>${esc(comboK?.nick || '-')}</b> (${comboK?.maxCombo || 0}콤보)</p>
      <button class="sun" onclick="smAward()">💰 상금 주기 (1등 +1천만 · 2등 +5백만 · 3등 +3백만)</button><p class="muted">다시 눌러도 두 번 쌓이지 않아요.</p></div>` : ''}`;
 };
 function smStart() {
-  const dur = Number(document.getElementById('smDur')?.value) || 180;
-  if (st().sm?.round && !confirm('새 판을 시작할까요? 지난 판 순위는 지워지고 새로 겨뤄요. (이미 준 상금은 그대로예요)')) return;
-  DB.update(P(), { sm: null, smFeed: null }); setState({ sm: { on: true, dur, end: now() + dur * 1000 + 1500, round: uid() } });
+    if (st().sm?.round && !confirm('새 판을 시작할까요? 지난 판 순위는 지워지고 새로 겨뤄요. (이미 준 상금은 그대로예요)')) return;
+  DB.update(P(), { sm: null, smFeed: null }); setState({ sm: { on: true, round: uid(), at: now() } });
 }
-function smStop() { if (!confirm('대항전을 지금 끝낼까요?')) return; setState({ sm: { ...st().sm, end: now() } }); }
+function smStop() { if (!confirm('대항전을 끝내고 순위를 발표할까요? 아직 푸는 학생도 지금 점수로 들어가요.')) return; setState({ sm: { ...st().sm, stop: true } }); }
 function smAward() {
   const R = smRank(room).filter(x => x.avg), up = { sm_1: null, sm_2: null, sm_3: null };
   [1000, 500, 300].forEach((amt, i) => R[i] && (up['sm_' + (i + 1)] = { g: R[i].g, amt, reason: `센서 대항전 ${i + 1}등`, memo: R[i].avg + '점', s: Number(st().session) || 1, at: now() }));
