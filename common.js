@@ -97,16 +97,26 @@ const TABS = [
   { k: 'battle', n: '🎮 센서 대항전', s: 4, stu: true },
   { k: 'plan', n: '📝 발명품 기획서', s: '4·5', stu: true },
   { k: 'bug', n: '🐞 AI 버그 찾기', s: 5, stu: true },
+  { k: 'fact', n: '🕵️ AI 팩트체커', s: 5, stu: true },
   { k: 'expo', n: '🎪 박람회·전시판', s: 6, stu: true },
   { k: 'pitch', n: '🎤 피칭', s: 6, stu: true },
   { k: 'funding', n: '💰 펀딩·시상', s: 6, stu: true },
   { k: 'settings', n: '⚙️ 설정', s: 0, stu: false }
 ];
+
+/* AI 팩트체커 미션 */
+const FACT = [
+  { e: '🚇', tag: '우리 지역', t: '광주 지하철, 1998년부터 달렸다?', s: '광주 지하철 1호선은 1998년 4월 처음 개통했다. 지하철 개통으로 시민들의 교통 불편이 줄어들기 시작했다.', m: '광주 지하철이 처음 개통한 연도를 찾아보세요.', a: '❌ 가짜! 광주 도시철도 1호선은 2004년 4월에 처음 개통했어요.' },
+  { e: '🧴', tag: '환경과 에너지', t: '페트병 라벨을 떼면 오히려 환경에 해롭다?', s: '최근 재활용 기술이 발전하면서 투명 페트병의 라벨을 제거하지 않고 버리는 것이 에너지 절약에 더 효과적인 것으로 알려졌다.', m: '올바른 투명 페트병 분리배출 방법을 찾아보세요.', a: '❌ 가짜! 투명 페트병은 내용물을 비우고, 라벨을 떼고, 찌그러뜨려 뚜껑을 닫아 따로 배출해요.' },
+  { e: '🌕', tag: '미래 과학', t: '달에서는 몸무게 60kg인 사람이 30kg처럼 가벼워진다?', s: '달의 중력은 지구의 절반이기 때문에 지구에서 60kg인 사람은 달에서 30kg인 사람과 같은 무게를 느낀다.', m: '달의 중력은 지구의 몇 분의 1인지 찾아보세요.', a: '❌ 가짜! 달의 중력은 지구의 약 6분의 1이에요. 60kg인 사람은 약 10kg처럼 느껴요.' },
+  { e: '🧱', tag: '세계 상식', t: '만리장성은 우주에서 맨눈으로 보인다?', s: '만리장성은 길이가 아주 길어서 우주정거장에서도 맨눈으로 또렷하게 보이는 유일한 인공 건축물이다.', m: '우주비행사들이 실제로 만리장성을 맨눈으로 봤는지 찾아보세요.', a: '❌ 가짜! 폭이 좁고 주변 땅과 색이 비슷해서 우주에서 맨눈으로는 거의 보이지 않아요.' },
+  { e: '🗼', tag: '과학 원리', t: '에펠탑은 여름에 키가 더 커진다?', s: '쇠는 더우면 늘어나기 때문에 에펠탑은 더운 여름에 겨울보다 키가 10cm 이상 커질 수 있다.', m: '에펠탑이 여름에 정말 커지는지, 왜 그런지 찾아보세요.', a: '⭕ 진짜! 쇠가 열을 받아 늘어나서 여름에 최대 약 15cm까지 커질 수 있어요. AI 말이 다 틀린 건 아니에요. 그래서 확인이 필요해요!' }
+];
 /* 코스(4·6·8차시)별 활동 차시 */
 const COURSES = {
-  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, battle: 2, boar: 2, plan: 3, bug: 3, expo: 4, pitch: 4, funding: 4 } },
-  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, battle: 4, plan: '4·5', bug: 5, expo: 6, pitch: 6, funding: 6 } },
-  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, battle: 3, boar: 3, plan: '4·5', bug: 6, expo: 7, pitch: 8, funding: 8 } }
+  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, battle: 2, boar: 2, plan: 3, bug: 3, fact: 3, expo: 4, pitch: 4, funding: 4 } },
+  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, battle: 4, plan: '4·5', bug: 5, fact: 5, expo: 6, pitch: 6, funding: 6 } },
+  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, battle: 3, boar: 3, plan: '4·5', bug: 6, fact: 5, expo: 7, pitch: 8, funding: 8 } }
 };
 const courseOf = room => Number(room?.state?.course) || 6;
 const C = room => COURSES[courseOf(room)] || COURSES[6];

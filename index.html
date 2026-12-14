@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=23"></script>
-<script src="common.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="common.js?v=24"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -156,6 +156,30 @@ SV.quiz = () => {
      <select ${rev ? 'disabled' : ''} onchange="DB.set(P('quiz/${me.sid}/${i}'),this.value)"><option value="">센서 고르기</option>${SENSORS.map(s => `<option value="${s.k}" ${a[i] === s.k ? 'selected' : ''}>${s.n} 센서</option>`).join('')}</select>
      ${rev ? `<div>${a[i] === q.a ? '<span class="ok">⭕ 정답!</span>' : `<span class="bad">❌ 정답은 ${SN(q.a)} 센서</span>`}<br><small>${esc(q.e)}</small></div>` : ''}</div>`).join('')}</div>`;
 };
+
+
+/* AI 팩트체커 */
+const factDraft = {};
+SV.fact = () => {
+  const f = room.fact || {}, rev = room.state?.factReveal;
+  return `<div class="card"><h2>🕵️ 출동! AI 팩트체커</h2><p>AI가 쓴 기사 속 주장을 읽고, <b>검색해서</b> 진짜인지 확인해요. 조사한 답을 미션 아래 댓글로 남겨요.<br><small class="muted">댓글은 이름과 답이 같은 수업방 친구들에게 모두 보여요.</small></p></div>
+  ${FACT.map((q, i) => { const list = ents(f[i]).sort((a, b) => a[1].at - b[1].at), d = factDraft[i] || {};
+    return `<div class="card"><div style="font-size:3rem;text-align:center">${q.e}</div><small class="muted">미션 ${i + 1} · ${esc(q.tag)}</small>
+     <h3>${esc(q.t)}</h3><p>${esc(q.s)}</p><p><b>미션</b> · ${esc(q.m)}</p>
+     ${rev ? `<div class="quizq" style="background:#fff8e1"><b>정답</b> ${esc(q.a)}</div>` : ''}
+     <div style="background:#f1f7f3;border-radius:12px;padding:12px">
+      <label>작성자 이름</label><input id="fn${i}" value="${esc(d.n ?? me.nick)}" oninput="factDraft[${i}]={...(factDraft[${i}]||{}),n:this.value}">
+      <label>조사한 답</label><textarea id="fa${i}" rows="3" placeholder="이 미션에서 조사한 내용을 적어 주세요" oninput="factDraft[${i}]={...(factDraft[${i}]||{}),a:this.value}">${esc(d.a || '')}</textarea>
+      <button class="sun" style="margin-top:8px" onclick="factPost(${i})">미션 ${i + 1} 댓글 등록</button></div>
+     <div style="margin-top:10px"><b>💬 댓글 ${list.length}개</b>${list.map(([, c]) => `<div class="quizq"><b style="color:${gcolor(c.g)}">●</b> <b>${esc(c.name)}</b> <small class="muted">${esc(gname(room, c.g))}</small><br>${esc(c.ans)}</div>`).join('') || '<p class="muted">첫 댓글을 남겨 보세요!</p>'}</div></div>`; }).join('')}`;
+};
+function factPost(i) {
+  const n = (document.getElementById('fn' + i).value || '').trim(), a = (document.getElementById('fa' + i).value || '').trim();
+  if (!n) return toast('이름을 입력해 주세요.');
+  if (!a) return toast('조사한 답을 적어 주세요.');
+  DB.set(P('fact/' + i + '/' + uid()), { g: me.g, sid: me.sid || '', name: n.slice(0, 20), ans: a.slice(0, 300), at: now() });
+  factDraft[i] = { n }; toast('댓글을 등록했어요!'); render();
+}
 
 /* 센서 마스터 대항전 */
 SV.battle = () => {

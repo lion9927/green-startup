@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=23"></script>
-<script src="common.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="common.js?v=24"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -399,6 +399,20 @@ VIEWS.bug = () => {
     ${rev && firstOk ? `<button onclick="give(${firstOk[0]},1000,'AI 버그 최초 완벽','', 'bug_first')">${esc(gname(room, Number(firstOk[0])))} +1천만</button>` : ''}</span></div>
    <div class="grid">${BUG.map((sec, si) => `<div class="card"><h3>${sec.t} 설명</h3>${sec.items.map((it, ii) => { const idx = si * 5 + ii; const who = order.filter(([, x]) => (x.picks || []).includes(idx)).length; return `<p>${idx + 1}. ${esc(it.s)} ${rev ? (it.w ? `<span class="bad">❌ 틀림</span><br><small>${esc(it.e)}</small>` : '<span class="ok">⭕</span>') : ''} <span class="muted">(${who}모둠 선택)</span></p>`; }).join('')}</div>`).join('')}</div>
    <div class="card"><h3>제출 순서</h3>${order.map(([g, x], i) => { const ok = (x.picks || []).slice().sort((a, c) => a - c).join(',') === BUG_ANSWER; return `<p>${i + 1}. <b>${esc(gname(room, Number(g)))}</b> ${new Date(x.at).toLocaleTimeString('ko-KR')} ${rev ? (ok ? '<span class="ok">다 맞혔어요!</span>' : '<span class="bad">아쉬워요</span>') : ''}</p>`; }).join('') || '<p class="muted">아직 없어요</p>'}</div>`;
+};
+
+
+/* AI 팩트체커 */
+VIEWS.fact = () => {
+  const f = room.fact || {}, rev = st().factReveal;
+  const total = FACT.reduce((s, q, i) => s + ents(f[i]).length, 0);
+  return `<div class="card row" style="justify-content:space-between"><h2>🕵️ AI 팩트체커 · 댓글 ${total}개</h2>
+   <span class="row"><button class="${rev ? 'ghost' : 'sun'}" onclick="setState({factReveal:${!rev}})">${rev ? '정답 숨기기' : '정답 공개'}</button></span></div>
+   <div class="grid">${FACT.map((q, i) => { const list = ents(f[i]).sort((a, b) => a[1].at - b[1].at);
+    return `<div class="card"><h3>${q.e} 미션 ${i + 1}. ${esc(q.t)}</h3><p class="muted">${esc(q.m)}</p>
+     ${rev ? `<p><b>${esc(q.a)}</b></p>` : `<details><summary>정답 미리 보기 (선생님만)</summary><p>${esc(q.a)}</p></details>`}
+     ${list.map(([id, c]) => `<div class="quizq"><b style="color:${gcolor(c.g)}">●</b> <b>${esc(c.name)}</b> <small>${esc(gname(room, c.g))}</small><br>${esc(c.ans)}
+       <div class="row"><button class="small" onclick="give(${c.g},300,'팩트체크 정답','', 'fact_${i}_${id}')">+3백만</button><button class="ghost small" onclick="if(confirm('이 댓글을 지울까요?'))DB.remove(P('fact/${i}/${id}'))">지우기</button></div></div>`).join('') || '<p class="muted">아직 댓글이 없어요</p>'}</div>`; }).join('')}</div>`;
 };
 
 /* 8. 박람회 준비 */
