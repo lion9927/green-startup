@@ -170,9 +170,8 @@ function next(){
 function end(clear){
  const rate=Math.round(S.right/S.total*100);post(clear?'clear':'end');
  if(EMB){const g=rate>=90?['🏆','센서 박사'] :rate>=70?['🥇','센서 연구원']:rate>=50?['🥈','센서 탐험가']:['🌱','센서 새싹'];sWin();
-  app.innerHTML=`<div class="q-emoji">${g[0]}</div><div class="grade">${S.n}님은 <span style="color:#ff6b3d">${g[1]}</span>!</div><div class="big">${S.score}점</div><p class="sub">${clear?'5단계 모두 클리어!':'목숨을 모두 썼어요'} · 정답률 ${rate}% · 최대 콤보 ${S.maxCombo}<br>최고 점수만 모둠 점수에 들어가요. 시간이 남았으면 다시 도전!</p>
-  ${S.wrong.length?`<div class="review"><b>📒 틀린 문제 복습</b><br>${S.wrong.map(q=>`• ${q.q}<br>&nbsp;&nbsp;→ <b>${q.a}</b>: ${q.x}`).join('<br>')}</div>`:'<div class="review">🌟 틀린 문제 없음! 완벽해요!</div>'}
-  <div class="row"><button class="btn" data-act="again">🔁 다시 도전</button></div>`;return}
+  app.innerHTML=`<div class="q-emoji">${g[0]}</div><div class="grade">${S.n}님은 <span style="color:#ff6b3d">${g[1]}</span>!</div><div class="big">${S.score}점</div><p class="sub">${clear?'5단계 모두 클리어!':'목숨을 모두 썼어요'} · 정답률 ${rate}% · 최대 콤보 ${S.maxCombo}<br>완주 성공! 선생님 화면에서 모둠 순위를 확인해요. 친구들이 끝날 때까지 틀린 문제를 복습해요!</p>
+  ${S.wrong.length?`<div class="review"><b>📒 틀린 문제 복습</b><br>${S.wrong.map(q=>`• ${q.q}<br>&nbsp;&nbsp;→ <b>${q.a}</b>: ${q.x}`).join('<br>')}</div>`:'<div class="review">🌟 틀린 문제 없음! 완벽해요!</div>'}`;return}
  const g=rate>=90?['🏆','센서 박사'] :rate>=70?['🥇','센서 연구원']:rate>=50?['🥈','센서 탐험가']:['🌱','센서 새싹'];
  const r=LS.get();r.push({n:S.n,s:S.score});r.sort((a,b)=>b.s-a.s);LS.set(r.slice(0,10));
  const rank=r.findIndex(x=>x.n===S.n&&x.s===S.score)+1;
