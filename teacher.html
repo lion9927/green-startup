@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=20"></script>
-<script src="common.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="common.js?v=21"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -394,14 +394,45 @@ VIEWS.bug = () => {
 };
 
 /* 8. 박람회 준비 */
-VIEWS.expo = () => `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${groups(room).map(g => {
-  const sc = doc(room, g).script || {}, im = imgs[g] || {};
+const mcEmbed = id => `https://makecode.microbit.org/---codeembed#pub:${id}`;
+function expoParts(g) {
+  const d = doc(room, g), c = d.company || {}, p = d.plan || {}, sc = d.script || {}, im = imgs[g] || {}, id = makecodeId(p.makecode);
   const filled = SCRIPT_KEYS.filter(k => (sc[k.k] || '').trim()).length;
-  const len = SCRIPT_KEYS.reduce((a, k) => a + (sc[k.k] || '').length, 0);
-  return `<div class="card"><h3>${esc(gname(room, g))}</h3>
-   <p>📜 대본 ${filled}/5칸 · ${len}자 (약 ${Math.round(len / 5)}초) ${filled === 5 ? '✅' : ''}<br>🖼 로고 ${im.logo ? '✅' : '⬜'} · 포스터 ${im.poster ? '✅' : '⬜'}</p>
-   <div class="row" style="flex-wrap:nowrap">${im.logo ? `<img class="thumb" src="${im.logo}" onclick="zoom(${g},'logo')">` : ''}${im.poster ? `<img class="thumb" src="${im.poster}" onclick="zoom(${g},'poster')">` : ''}</div></div>`;
-}).join('')}</div>`;
+  const checks = [['회사', !!c.name], ['역할', roleList(c).length > 0], ['연결도', !!(p.inPart || p.outPart)], ['코드', !!id], ['로고', !!im.logo], ['포스터', !!im.poster], ['대본', filled === 5]];
+  return { c, p, im, id, filled, checks, done: checks.filter(x => x[1]).length };
+}
+VIEWS.expo = () => {
+  const all = groups(room).map(g => ({ g, ...expoParts(g) }));
+  return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🖼 모둠별 결과물 전시판</h2><div class="muted">회사 소개 · 연결도 · MakeCode 코드 · 로고 · 역할을 모둠별로 모아 보여 줘요. 카드의 <b>크게 보기</b>를 누르면 TV에 크게 떠요.</div></div>
+   <span class="chip">완성 ${all.filter(x => x.done === x.checks.length).length}/${all.length}모둠</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start">${all.map(({ g, c, p, im, id, filled, checks, done }) => `<div class="card" style="margin:0;border-top:8px solid ${gcolor(g)}">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0"><span style="color:${gcolor(g)}">●</span> ${esc(gname(room, g))}</h3><span class="chip" style="min-height:0;padding:2px 8px;font-size:.75rem">${done}/${checks.length}</span></div>
+    ${im.logo ? `<img src="${im.logo}" onclick="zoom(${g},'logo')" style="width:100%;max-height:170px;object-fit:contain;border-radius:12px;margin:8px 0;background:#f4f6f3;cursor:zoom-in">` : '<div class="muted" style="text-align:center;padding:26px 0;background:#f4f6f3;border-radius:12px;margin:8px 0">🖼 로고 아직 없음</div>'}
+    <div class="num" style="font-size:1.3rem">${esc(c.name || '회사 이름 없음')}</div>
+    ${p.name ? `<div class="muted">🏷 발명품: ${esc(p.name)}</div>` : ''}
+    <p style="font-size:.9rem;margin:6px 0"><b>개발 동기</b><br>${esc(c.problem || p.problem || '-')}</p>
+    <p style="font-size:.9rem;margin:6px 0"><b>기대 효과</b><br>세상은 ${esc(c.world || '-')} 좋아져요</p>
+    ${id ? `<button class="sun" style="width:100%" onclick="expoCode(${g})">🧩 MakeCode 코드 보기</button>` : '<div class="muted" style="font-size:.85rem;background:#FFF4D6;border-radius:10px;padding:6px 8px">⬜ MakeCode 공유 링크 없음 (기획서 4단계에 붙여 넣어요)</div>'}
+    <div style="margin-top:8px">${p.inPart || p.outPart ? wiringSVG(p) : '<div class="muted" style="font-size:.85rem;background:#f4f6f3;border-radius:10px;padding:6px 8px">⬜ 연결도 아직 없음</div>'}</div>
+    ${im.poster ? `<img src="${im.poster}" onclick="zoom(${g},'poster')" class="thumb" style="margin-top:8px;cursor:zoom-in">` : ''}
+    <div style="font-size:.82rem;margin-top:8px">${ROLES.map(r => `<div><b>${r.n}</b> · ${r.r} <span style="float:right">${esc(c.roles?.[r.k] || '-')}</span></div>`).join('')}</div>
+    <div style="margin-top:8px">${checks.map(([n, ok]) => `<span style="display:inline-block;font-size:.72rem;padding:1px 6px;margin:2px;border-radius:8px;background:${ok ? '#DDEFD6' : '#f1f1f1'};color:${ok ? '#1F6B3A' : '#999'}">${ok ? '✅' : '⬜'} ${n}</span>`).join('')}</div>
+    <p class="muted" style="font-size:.78rem;margin:4px 0">📜 대본 ${filled}/5칸</p>
+    <button class="ghost" style="width:100%" onclick="expoBig(${g})">🔍 크게 보기</button></div>`).join('')}</div>`;
+};
+function expoCode(g) { const id = makecodeId(doc(room, g).plan?.makecode); if (!id) return; modal(`<h2>🧩 ${esc(gname(room, g))} · MakeCode 코드</h2><iframe src="${mcEmbed(id)}" style="width:100%;height:70vh;border:0;border-radius:12px;background:#fff" sandbox="allow-scripts allow-same-origin allow-popups"></iframe><div class="row"><a class="btn" style="text-decoration:none" href="${makecodeRun(id)}" target="_blank" rel="noopener">▶ 시뮬레이터로 실행</a></div>`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = 'min(1300px,96vw)'; b.style.width = '96vw'; }); }
+function expoBig(g) {
+  const { c, p, im, id } = expoParts(g);
+  modal(`<div style="border-top:10px solid ${gcolor(g)};padding-top:8px"><h2 style="font-size:2.2rem;margin:4px 0">${esc(gname(room, g))} · ${esc(c.name || '')}</h2>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;align-items:start">
+    <div>${im.logo ? `<img src="${im.logo}" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:#f4f6f3">` : ''}
+     ${p.name ? `<p style="font-size:1.3rem">🏷 <b>${esc(p.name)}</b></p>` : ''}
+     <p style="font-size:1.2rem"><b>개발 동기</b><br>${esc(c.problem || p.problem || '-')}</p><p style="font-size:1.2rem"><b>기대 효과</b><br>세상은 ${esc(c.world || '-')} 좋아져요</p>
+     ${rolesHTML(c, true)}</div>
+    <div>${p.inPart || p.outPart ? wiringSVG(p) + wiringNotes(p).map(x => `<p style="margin:4px 0">${x}</p>`).join('') : ''}
+     ${id ? `<iframe src="${mcEmbed(id)}" style="width:100%;height:46vh;border:0;border-radius:12px;background:#fff;margin-top:10px" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>` : '<p class="muted">MakeCode 링크 없음</p>'}
+     ${im.poster ? `<img src="${im.poster}" style="width:100%;border-radius:12px;margin-top:10px">` : ''}</div></div></div>`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = 'min(1300px,96vw)'; b.style.width = '96vw'; });
+}
 function zoom(g, k) { modal(`<h2>${esc(gname(room, g))} ${k === 'logo' ? '로고' : '포스터'}</h2><img src="${imgs[g][k]}" style="width:100%">`); }
 
 /* 9. 피칭 */

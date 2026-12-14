@@ -97,7 +97,7 @@ const TABS = [
   { k: 'battle', n: '🎮 센서 대항전', s: 4, stu: true },
   { k: 'plan', n: '📝 발명품 기획서', s: '4·5', stu: true },
   { k: 'bug', n: '🐞 AI 버그 찾기', s: 5, stu: true },
-  { k: 'expo', n: '🎪 박람회 준비', s: 6, stu: true },
+  { k: 'expo', n: '🎪 박람회·전시판', s: 6, stu: true },
   { k: 'pitch', n: '🎤 피칭', s: 6, stu: true },
   { k: 'funding', n: '💰 펀딩·시상', s: 6, stu: true },
   { k: 'settings', n: '⚙️ 설정', s: 0, stu: false }
