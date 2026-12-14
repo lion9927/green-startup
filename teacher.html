@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=17"></script>
-<script src="common.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="common.js?v=18"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -322,6 +322,26 @@ function boarUndo(id) { if (!confirm('이 라운드와 점수를 지울까요?')
 
 /* 5. 센서 퀴즈 */
 VIEWS.quiz = () => {
+  const ans = room.quiz || {}, stus = room.students || {}, rev = st().quizReveal;
+  const per = {}; groups(room).forEach(g => (per[g] = { c: 0, n: 0 }));
+  ents(ans).forEach(([sid, a]) => { const g = stus[sid]?.g; if (!per[g]) return; QUIZ.forEach((q, i) => { per[g].n++; if (a[i] === q.a) per[g].c++; }); });
+  return `<div class="card row" style="justify-content:space-between"><h2>💡 센서 퀴즈 · 제출 ${Object.keys(ans).length}명</h2>
+    <span class="row"><button class="${rev ? 'ghost' : 'sun'}" onclick="setState({quizReveal:${!rev}})">${rev ? '정답 숨기기' : '정답 공개'}</button>
+    ${rev ? `<button onclick="quizAward()">절반 이상 맞힌 모둠 +5백만</button>` : ''}</span></div>
+   ${rev ? `<div class="card"><h3>모둠별 정답률</h3><div class="row">${groups(room).map(g => { const r = per[g].n ? per[g].c / per[g].n : 0; return `<span class="chip ${r >= .5 ? 'on' : ''}">${esc(gname(room, g))} ${Math.round(r * 100)}%</span>`; }).join('')}</div></div>` : ''}
+   <div class="grid">${QUIZ.map((q, i) => { const right = vals(ans).filter(a => a[i] === q.a).length; return `<div class="card"><b>Q${i + 1}.</b> <span class="big">${esc(q.q)}</span>
+     ${rev ? `<p class="ok">정답: ${SN(q.a)} 센서 (${right}명 맞힘)</p><p>${esc(q.e)}</p>` : ''}</div>`; }).join('')}</div>`;
+};
+function quizAward() {
+  const ans = room.quiz || {}, stus = room.students || {}, per = {};
+  ents(ans).forEach(([sid, a]) => { const g = stus[sid]?.g; if (!g) return; per[g] = per[g] || { c: 0, n: 0 }; QUIZ.forEach((q, i) => { per[g].n++; if (a[i] === q.a) per[g].c++; }); });
+  const up = {}; let n = 0;
+  groups(room).forEach(g => { const ok = per[g] && per[g].c / per[g].n >= .5; up['quiz_' + g] = ok ? { g, amt: 500, reason: '센서 퀴즈 절반 이상', memo: Math.round(per[g].c / per[g].n * 100) + '%', s: Number(st().session) || 1, at: now() } : null; ok && n++; });
+  DB.update(P('scores'), up); toast(`${n}개 모둠에 +5백만을 줬어요.`);
+}
+
+/* 5-2. 센서 마스터 대항전 */
+VIEWS.battle = () => {
   const sm = st().sm || {}, live = smLive(sm), R = smRank(room), max = Math.max(1, ...R.map(x => x.avg));
   const players = vals(room.sm).filter(x => x.round === sm.round), feed = vals(room.smFeed).filter(x => x.round === sm.round).sort((a, b) => b.at - a.at).slice(0, 7);
   const mvp = players.slice().sort((a, b) => (b.best || 0) - (a.best || 0))[0], comboK = players.slice().sort((a, b) => (b.maxCombo || 0) - (a.maxCombo || 0))[0];
@@ -352,7 +372,7 @@ function smAward() {
   DB.update(P('scores'), up); toast('센서 대항전 상금을 줬어요!');
 }
 let smWasLive = false;
-setInterval(() => { if (!room) return; const sm = st().sm; const lv = smLive(sm); if (lv || smWasLive) { if ((room.state?.tab || '') === 'quiz') render(); } smWasLive = lv; }, 1000);
+setInterval(() => { if (!room) return; const sm = st().sm; const lv = smLive(sm); if (lv || smWasLive) { if ((room.state?.tab || '') === 'battle') render(); } smWasLive = lv; }, 1000);
 
 /* 6. 발명품 기획서 */
 VIEWS.plan = () => `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))">${groups(room).map(g => { const p = doc(room, g).plan || {}; return `<div class="card">

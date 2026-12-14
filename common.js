@@ -93,7 +93,8 @@ const TABS = [
   { k: 'evidence', n: '🔍 에너지 탐정단', s: 1, stu: true },
   { k: 'company', n: '🏢 회사 소개', s: 1, stu: true },
   { k: 'boar', n: '🐗 멧돼지 잠입', s: 4, stu: true },
-  { k: 'quiz', n: '🎮 센서 대항전', s: 4, stu: true },
+  { k: 'quiz', n: '💡 센서 퀴즈', s: 4, stu: true },
+  { k: 'battle', n: '🎮 센서 대항전', s: 4, stu: true },
   { k: 'plan', n: '📝 발명품 기획서', s: '4·5', stu: true },
   { k: 'bug', n: '🐞 AI 버그 찾기', s: 5, stu: true },
   { k: 'expo', n: '🎪 박람회 준비', s: 6, stu: true },
@@ -103,9 +104,9 @@ const TABS = [
 ];
 /* 코스(4·6·8차시)별 활동 차시 */
 const COURSES = {
-  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, boar: 2, plan: 3, bug: 3, expo: 4, pitch: 4, funding: 4 } },
-  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, plan: '4·5', bug: 5, expo: 6, pitch: 6, funding: 6 } },
-  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, boar: 3, plan: '4·5', bug: 6, expo: 7, pitch: 8, funding: 8 } }
+  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, battle: 2, boar: 2, plan: 3, bug: 3, expo: 4, pitch: 4, funding: 4 } },
+  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, battle: 4, plan: '4·5', bug: 5, expo: 6, pitch: 6, funding: 6 } },
+  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, battle: 3, boar: 3, plan: '4·5', bug: 6, expo: 7, pitch: 8, funding: 8 } }
 };
 const courseOf = room => Number(room?.state?.course) || 6;
 const C = room => COURSES[courseOf(room)] || COURSES[6];
