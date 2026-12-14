@@ -385,7 +385,7 @@ function kitStatus() {
   const rows = groups(room).map(g => { const k = doc(room, g).kit || {}, s = k.start || {}, e = k.end || {}, ns = KIT.filter((_, i) => s[i]).length, ne = KIT.filter((_, i) => e[i]).length;
     const miss = ne ? KIT.filter((_, i) => !e[i]) : ns ? KIT.filter((_, i) => !s[i]) : [];
     return `<div class="row" style="justify-content:space-between;border-bottom:1px solid #e3eee0;padding:4px 0"><span><span style="color:${gcolor(g)}">●</span> <b>${esc(gname(room, g))}</b> · 시작 ${ns}/${KIT.length} · 반납 ${ne}/${KIT.length}</span><span class="${miss.length && (ns || ne) ? 'bad' : 'muted'}" style="font-size:.85rem">${ns || ne ? (miss.length ? (ne ? '반납 안 됨: ' : '없음: ') + miss.join(', ') : '✅ 다 있어요') : '아직 체크 안 함'}</span></div>`; }).join('');
-  return `<details class="card" ${window.kitOpenT ? 'open' : ''} ontoggle="window.kitOpenT=this.open"><summary><b>🧰 키트 부품 · 모둠별 부품 체크</b> <button class="sun small" style="margin-left:10px" onclick="event.preventDefault();kitBig()">📺 키트 그림 크게 보기</button></summary>${rows}</details>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><b>🧰 키트 부품 14가지</b><button class="sun small" onclick="kitBig()">📺 키트 그림 크게 보기</button></div><details ${window.kitOpenT ? 'open' : ''} ontoggle="window.kitOpenT=this.open"><summary>모둠별 부품 체크 보기 (수업 시작 · 반납)</summary>${rows}</details></div>`;
 }
 function kitBig() { modal(`<img src="${KIT_IMG}" style="width:100%">`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = 'min(1400px,97vw)'; b.style.width = '97vw'; }); }
 
