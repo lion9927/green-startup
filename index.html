@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=10"></script>
-<script src="common.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="common.js?v=11"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -118,9 +118,11 @@ function sendEv() {
 }
 
 /* 회사 소개 */
-const companyForm = () => `${fieldIn('company.name', '🏢 회사 이름', '예: 반딧불 에너지')}${fieldIn('company.problem', '🎯 해결할 문제', '예: 빈 교실 전기 낭비')}${fieldIn('company.world', '🌍 세상은 어떻게 좋아질까요?', '예: 더 시원하고 깨끗하게')}`;
+const companyForm = () => `${fieldIn('company.name', '🏢 회사 이름', '예: 반딧불 에너지')}${fieldIn('company.problem', '🎯 해결할 문제', '예: 빈 교실 전기 낭비')}${fieldIn('company.world', '🌍 세상은 어떻게 좋아질까요?', '예: 더 시원하고 깨끗하게')}${roleForm()}`;
+const roleForm = () => { const mem = vals(room.students).filter(s => s.g === me.g).map(s => s.nick); return `<label>👥 우리 모둠의 역할을 나눠요 <span class="muted" style="font-weight:400">(한 사람씩 맡아 함께 발표해요)</span></label><datalist id="memlist">${[...new Set(mem)].map(n => `<option value="${esc(n)}">`).join('')}</datalist>${ROLES.map(x => `<div style="background:${x.bg};border-radius:14px;padding:10px;margin:6px 0"><div class="row" style="justify-content:space-between"><span><b class="num" style="font-size:1.2rem">${x.i} ${x.n}</b> <b>${x.r}</b></span><button class="small ghost" onclick="takeRole('${x.k}')">내가 할게요</button></div><div class="muted" style="font-size:.85rem">${x.d}</div><input data-f="company.roles.${x.k}" list="memlist" value="${esc(D('company.roles.' + x.k))}" placeholder="이름(닉네임)"></div>`).join('')}`; };
+function takeRole(k) { DB.set(P(`docs/${me.g}/company/roles/${k}`), me.nick); toast('역할을 맡았어요!'); }
 SV.company = () => { const c = mydoc().company || {}; const L = companyLines(c); return `<div class="card"><h2>🏢 우리 회사 소개</h2>${companyForm()}${savedNote}</div>
-  <div class="card" style="background:#FFFBEA"><h3>발표 화면</h3><p class="present" style="font-size:1.3rem">${esc(L.l1)}<br>${esc(L.l2)}<br>${esc(L.l3)}</p>
+  <div class="card" style="background:#FFFBEA"><h3>발표 화면</h3><p class="present" style="font-size:1.3rem">${esc(L.l1)}<br>${esc(L.l2)}<br>${esc(L.l3)}</p>${rolesHTML(c)}
   <h3>1분 소개 대본</h3><p style="white-space:pre-line">${esc(companyScript(c))}</p></div>`; };
 
 /* 멧돼지 */

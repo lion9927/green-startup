@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=10"></script>
-<script src="common.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="common.js?v=11"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -267,10 +267,10 @@ function evAward() {
 VIEWS.company = () => {
   const pg = st().presentG;
   return `${pg ? (() => { const c = doc(room, pg).company || {}; const L = companyLines(c); return `<div class="card" style="background:#FFFBEA"><div class="row" style="justify-content:space-between"><h2>${esc(gname(room, pg))} 발표</h2><button class="ghost" onclick="setState({presentG:null})">닫기</button></div>
-     <div class="present">우리 기업의 이름은 <b>${esc(c.name || '___')}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</div>
+     <div class="present">우리 기업의 이름은 <b>${esc(c.name || '___')}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</div>${rolesHTML(c, true)}
      <h3>1분 소개 대본</h3><p style="white-space:pre-line;font-size:1.2rem">${esc(companyScript(c))}</p></div>`; })() : ''}
    <div class="grid">${groups(room).map(g => { const c = doc(room, g).company || {}; return `<div class="card"><h3>${esc(gname(room, g))}</h3>
-     <p>${c.name ? `🏢 ${esc(c.name)}<br>🎯 ${esc(c.problem || '-')}<br>🌍 ${esc(c.world || '-')}` : '<span class="muted">아직 저장하지 않았어요</span>'}</p>
+     <p>${c.name ? `🏢 ${esc(c.name)}<br>🎯 ${esc(c.problem || '-')}<br>🌍 ${esc(c.world || '-')}<br>👥 ${esc(roleList(c).join(', ') || '역할 아직 안 나눔')}` : '<span class="muted">아직 저장하지 않았어요</span>'}</p>
      <button onclick="setState({presentG:${g}})">발표 화면 보기</button></div>`; }).join('')}</div>`;
 };
 
@@ -347,7 +347,7 @@ VIEWS.pitch = () => {
    <div class="card row">${order.map((g, i) => `<span class="chip ${i === p.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i},q:null}})">${i + 1}. ${esc(gname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
    <div class="grid" style="grid-template-columns:1fr 1fr">
     <div class="card">${cur ? `<h2 style="font-size:2rem">${esc(gname(room, cur))}</h2>${im.logo ? `<img src="${im.logo}" style="max-height:220px;max-width:100%">` : ''}
-      ${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}${codeBtn(cur)}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
+      ${rolesHTML(doc(room, cur).company || {})}${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}${codeBtn(cur)}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
     <div>${timerHTML(st().timer || { dur: 60, remain: 60, label: '1분 피칭' }, true)}${timerCtl([[60, '1분 피칭']])}
       ${p.q ? `<div class="card" style="margin-top:14px;background:#FFFBEA"><h3>🎲 ${p.dice}번 투자자 질문</h3><p class="present" style="font-size:1.8rem">${esc(p.q)}</p></div>` : ''}</div></div>`;
 };
@@ -485,7 +485,7 @@ function exportReport() {
   html += H(`🧾 점수 기록 전체 (${sc.length}건)`, sc.length ? tbl(['시각', '차시', '모둠', '금액', '이유', '메모'], sc.map(([, x]) => [new Date(x.at).toLocaleString('ko-KR'), (x.s || 1) + '차시', esc(gname(r, x.g)), delta(x.amt), esc(x.reason), esc(x.memo)])) : empty);
   html += H(`👥 학생 명단 (${Object.keys(stus).length}명)`, tbl(['모둠', '학생'], G.map(g => [esc(gname(r, g)), vals(stus).filter(s => s.g === g).map(s => esc(s.nick)).join(', ') || '-'])));
   html += H(`🔍 에너지 낭비 탐정단 (${ev.length}개)`, ev.length ? tbl(['모둠', '학생', '어디서', '무엇이', '언제', '표시'], ev.map(([, x]) => [esc(gname(r, x.g)), esc(x.nick), esc(x.where), esc(x.what), esc(x.when), (x.star ? '★ ' : '') + (x.dup ? '중복' : '')])) : empty);
-  html += H('🏢 회사 소개', G.map(g => { const c = doc(r, g).company || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${c.name ? `<p>우리 기업의 이름은 <b>${esc(c.name)}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</p><p class="pre">${esc(companyScript(c))}</p>` : empty}</div>`; }).join(''));
+  html += H('🏢 회사 소개', G.map(g => { const c = doc(r, g).company || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${c.name ? `<p>우리 기업의 이름은 <b>${esc(c.name)}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</p><p>👥 역할: ${esc(roleList(c).join(', ') || '-')}</p><p class="pre">${esc(companyScript(c))}</p>` : empty}</div>`; }).join(''));
   const qa = r.quiz || {};
   html += H(`💡 센서 퀴즈 (${Object.keys(qa).length}명 제출)`, Object.keys(qa).length ? tbl(['모둠', '학생', '맞힌 개수', ...QUIZ.map((_, i) => 'Q' + (i + 1))], ents(qa).map(([sid, a]) => [esc(gname(r, stus[sid]?.g)), esc(stus[sid]?.nick || '(나간 학생)'), QUIZ.filter((q, i) => a[i] === q.a).length + '/' + QUIZ.length, ...QUIZ.map((q, i) => a[i] ? (a[i] === q.a ? '⭕' : '❌ ' + SN(a[i])) : '-')])) + `<p class="m">정답: ${QUIZ.map((q, i) => `Q${i + 1} ${SN(q.a)}`).join(' · ')}</p>` : empty);
   html += H('📝 발명품 기획서', G.map(g => { const p = doc(r, g).plan || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3><p><b>${esc(declaration(p))}</b></p>

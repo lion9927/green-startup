@@ -194,9 +194,20 @@ function companyLines(c) {
     l3: `세상은 ${c.world || '___'} 좋아집니다`
   };
 }
+const ROLES = [
+  { k: 'ceo', n: 'CEO', r: '대표·발표', i: '🎤', d: '문제와 해결 방법을 소개해요.', bg: '#E3F0FF' },
+  { k: 'cto', n: 'CTO', r: '기술·시연', i: '🔧', d: '마이크로비트가 작동하는 모습을 보여 줘요.', bg: '#E8F6DC' },
+  { k: 'cdo', n: 'CDO', r: '디자인', i: '🎨', d: '로고와 포스터를 만들어요.', bg: '#FFF4D6' },
+  { k: 'cmo', n: 'CMO', r: '홍보', i: '📣', d: '발명품의 장점을 알리는 문구를 만들어요.', bg: '#FFE6DE' },
+  { k: 'coo', n: 'COO', r: '진행·기록', i: '⏱️', d: '시간을 확인하고 패들렛에 결과를 올려요.', bg: '#EEE6FA' }
+];
+const roleList = c => ROLES.filter(x => (c?.roles?.[x.k] || '').trim()).map(x => `${x.n}(${x.r}) ${c.roles[x.k].trim()}`);
+function rolesHTML(c, big) {
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(${big ? 170 : 120}px,1fr));gap:8px;margin-top:8px">${ROLES.map(x => `<div style="background:${x.bg};border-radius:14px;padding:8px;text-align:center"><div class="num" style="font-size:${big ? 1.6 : 1.1}rem">${x.i} ${x.n}</div><div class="muted" style="font-size:.8rem">${x.r}</div><b style="font-size:${big ? 1.4 : 1}rem">${esc(c?.roles?.[x.k] || '-')}</b></div>`).join('')}</div>`;
+}
 function companyScript(c) {
   if (!c.name) return '회사 이름을 먼저 적어 주세요.';
-  return `안녕하세요! 저희 회사의 이름은 ${c.name}입니다.\n요즘 우리 마을에는 ${josa(c.problem || '___', '이/가')} 큰 문제예요.\n${josa(c.name, '은/는')} 마이크로비트 센서를 활용해서 이 문제를 해결하려고 해요.\n저희 덕분에 세상은 ${c.world || '___'} 좋아질 거예요.\n우리 마을을 더 푸르게 만드는 ${c.name}, 꼭 기억해 주세요! 감사합니다.`;
+  return `안녕하세요! 저희 회사의 이름은 ${c.name}입니다.\n요즘 우리 마을에는 ${josa(c.problem || '___', '이/가')} 큰 문제예요.\n${josa(c.name, '은/는')} 마이크로비트 센서를 활용해서 이 문제를 해결하려고 해요.\n저희 덕분에 세상은 ${c.world || '___'} 좋아질 거예요.\n우리 마을을 더 푸르게 만드는 ${c.name}, 꼭 기억해 주세요! 감사합니다.` + (roleList(c).length ? `\n\n👥 우리 회사 사람들: ${roleList(c).join(', ')}` : '');
 }
 const sensorList = p => Object.keys(p?.sensors || {}).filter(k => p.sensors[k]);
 const outputList = p => Object.keys(p?.outputs || {}).filter(k => p.outputs[k]);
