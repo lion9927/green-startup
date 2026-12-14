@@ -194,6 +194,29 @@ function companyLines(c) {
     l3: `세상은 ${c.world || '___'} 좋아집니다`
   };
 }
+const GCOLORS = ['#4E8B53', '#5B8DEF', '#E07A3F', '#C2416B', '#8B5CF6', '#3F7F8C', '#D4A017', '#6B7280'];
+const gcolor = g => GCOLORS[(g - 1) % GCOLORS.length];
+function evCounts(room) { const cnt = {}; groups(room).forEach(g => (cnt[g] = 0)); vals(room?.evidence).forEach(x => !x.dup && cnt[x.g] != null && cnt[x.g]++); return cnt; }
+function evBarHTML(room, myG) {
+  const cnt = evCounts(room), max = Math.max(1, ...Object.values(cnt)), all = vals(room?.evidence), dups = all.filter(x => x.dup).length;
+  return `<h3 style="margin-top:0">모둠별 증거 수 <span class="muted" style="font-size:.8rem;font-family:'Noto Sans KR'">· 전체 ${all.length - dups}개 (중복 ${dups}개 제외)</span></h3>${groups(room).map(g => `<div class="row" style="flex-wrap:nowrap;margin:5px 0;${g === myG ? 'font-weight:900' : ''}"><span style="width:9.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:${gcolor(g)}">●</span> ${esc(gname(room, g))}${g === myG ? ' (우리)' : ''}</span><div style="flex:1;height:18px;background:#e9f1e6;border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${cnt[g] / max * 100}%;background:${gcolor(g)};transition:width .4s"></i></div><b style="width:3em;text-align:right">${cnt[g]}개</b></div>`).join('')}`;
+}
+function ideaPrompts(room, g) {
+  const ev = vals(room?.evidence).filter(x => x.g === g && !x.dup).slice(-3).map(x => `${x.where} ${x.what}`);
+  const prob = ev.length ? ev.join(', ') : '(우리 모둠이 찾은 에너지 낭비)';
+  const persona = doc(room, g).company?.persona || '바쁜 중학생, 친환경에 관심이 많음';
+  return {
+    few: `우리 모둠이 찾은 에너지 낭비 문제: ${prob}
+이 문제를 줄일 수 있는 창업 아이디어를 5개만 제안해 줘!
+예시처럼 '아이디어 이름 - 한 줄 설명'으로 써 줘.
+예시 1) 꺼져라 교실 - 사람이 없으면 교실 불을 자동으로 꺼 주는 장치
+예시 2) 물방울 지킴이 - 수도꼭지를 오래 틀어 두면 소리로 알려 주는 장치`,
+    per: `다음 페르소나에 맞는 창업 아이디어를 3개 제안해 줘!
+- 페르소나: ${persona}
+- 해결하고 싶은 문제: ${prob}
+마이크로비트 센서로 만들 수 있는 아이디어면 좋겠어.`
+  };
+}
 const ROLES = [
   { k: 'ceo', n: 'CEO', r: '대표·발표', i: '🎤', d: '문제와 해결 방법을 소개해요.', bg: '#E3F0FF' },
   { k: 'cto', n: 'CTO', r: '기술·시연', i: '🔧', d: '마이크로비트가 작동하는 모습을 보여 줘요.', bg: '#E8F6DC' },

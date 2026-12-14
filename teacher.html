@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=11"></script>
-<script src="common.js?v=11"></script>
+<script src="config.js?v=13"></script>
+<script src="common.js?v=13"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -239,34 +239,49 @@ AFTER.connect = () => makeQR(document.getElementById('qrBig'), studentURL(code),
 
 /* 2. 에너지 낭비 탐정단 */
 VIEWS.evidence = () => {
-  const ev = ents(room.evidence).sort((a, b) => a[1].at - b[1].at), s = st();
-  const cnt = {}; groups(room).forEach(g => (cnt[g] = 0)); ev.forEach(([, x]) => !x.dup && cnt[x.g] != null && cnt[x.g]++);
-  return `<div class="card row" style="justify-content:space-between"><h2>🔍 증거 벽 (${ev.length}개)</h2>
-   <span class="row"><button class="lime" onclick="evPick()">🎲 증거 심사(랜덤)</button><button class="sun" onclick="evAward()">🏆 상 주기 (최다 +1천만, ★ +5백만)</button></span></div>
-   <div class="card row">${groups(room).map(g => `<span class="chip">${esc(gname(room, g))} ${cnt[g]}개</span>`).join('')}</div>
-   <div class="grid">${ev.map(([id, x]) => `<div class="ev ${x.dup ? 'dup' : ''} ${s.evPick === id ? 'pick' : ''}">
-     <div class="where">📍 ${esc(x.where)} · ⏰ ${esc(x.when)}</div><div class="big">${esc(x.what)}</div>
-     <div class="muted">${esc(gname(room, x.g))} · ${esc(x.nick)}</div>
-     <div class="row"><button class="small ${x.star ? 'sun' : 'ghost'}" onclick="DB.set(P('evidence/${id}/star'),${!x.star})">★</button>
-     <button class="small ghost" onclick="DB.set(P('evidence/${id}/dup'),${!x.dup})">${x.dup ? '중복 풀기' : '중복'}</button>
-     <button class="small ghost" onclick="if(confirm('지울까요?'))DB.remove(P('evidence/${id}'))">✕</button></div></div>`).join('') || '<p class="muted">학생들이 증거를 내면 여기에 바로 붙어요.</p>'}</div>`;
+  const ev = ents(room.evidence).sort((a, b) => a[1].at - b[1].at), s = st(), cnt = evCounts(room);
+  const max = Math.max(0, ...Object.values(cnt)), most = max ? groups(room).filter(g => cnt[g] === max) : [];
+  const starG = [...new Set(ev.filter(([, x]) => x.star && !x.dup).map(([, x]) => x.g))];
+  const names = gs => gs.map(g => esc(gname(room, g))).join(', ');
+  const pick = s.evPick && room.evidence?.[s.evPick];
+  const card = ([id, x]) => `<div class="ev ${x.dup ? 'dup' : ''} ${s.evPick === id ? 'pick' : ''}" style="background:#fff;border-left-color:${gcolor(x.g)};margin:8px 0">
+     <div class="row" style="justify-content:space-between"><span style="font-size:.85rem"><span style="color:${gcolor(x.g)}">●</span> ${esc(gname(room, x.g))}</span><span class="chip" style="min-height:0;padding:2px 8px;font-size:.75rem">${esc(x.when)}</span></div>
+     <div class="big" style="font-weight:900">${esc(x.what)}</div><div class="muted" style="font-size:.8rem">${esc(x.nick)}</div>
+     <div class="row"><button class="small ghost" onclick="DB.set(P('evidence/${id}/dup'),${!x.dup})">${x.dup ? '중복 풀기' : '중복'}</button>
+     <button class="small ${x.star ? 'sun' : 'ghost'}" onclick="DB.set(P('evidence/${id}/star'),${!x.star})">★</button>
+     <button class="small ghost" onclick="if(confirm('지울까요?'))DB.remove(P('evidence/${id}'))">✕</button></div></div>`;
+  return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🔍 에너지 낭비 탐정단: 증거 벽</h2><div class="muted" style="font-size:.85rem">학생이 "어디서 · 무엇이 · 언제"를 제출하면 바로 여기에 붙어요. 겹치는 증거는 '중복'을 눌러 빼요.</div></div>
+   <span class="row"><button class="${s.evClosed ? 'lime' : 'danger'}" onclick="setState({evClosed:${!s.evClosed}})">${s.evClosed ? '▶ 접수 다시 열기' : '⛔ 접수 마감하기'}</button><button class="sun" onclick="evPick()">🎲 증거 심사 (랜덤)</button></span></div>
+   ${pick ? `<div class="card" style="background:#FFFBEA;border:4px solid var(--sun)"><div class="row" style="justify-content:space-between"><b>🎲 심사할 증거</b><button class="ghost small" onclick="setState({evPick:null})">닫기</button></div><div class="present" style="font-size:2rem">📍 ${esc(pick.where)} · ${esc(pick.when)}<br><b>${esc(pick.what)}</b></div><div>${esc(gname(room, pick.g))} · ${esc(pick.nick)}</div></div>` : ''}
+   <div class="grid" style="grid-template-columns:3fr 2fr">
+    <div class="card">${evBarHTML(room)}</div>
+    <div class="card"><h3 style="margin-top:0">🏆 상 주기</h3>
+     <div class="row" style="justify-content:space-between;background:#FFF8E1;border-radius:12px;padding:10px;margin:6px 0"><b>가장 많이 찾은 모둠 +1천만</b><button class="ghost" ${most.length ? '' : 'disabled'} onclick="evAwardMost()">${most.length ? names(most) + '에게 주기' : '아직 없어요'}</button></div>
+     <div class="row" style="justify-content:space-between;background:#FFF8E1;border-radius:12px;padding:10px;margin:6px 0"><b>★ 기발한 증거 모둠 +5백만</b><button class="ghost" ${starG.length ? '' : 'disabled'} onclick="evAwardStar()">${starG.length ? names(starG) + '에게 주기' : '★를 먼저 골라요'}</button></div>
+     <p class="muted" style="font-size:.8rem">증거 카드의 ★를 누르면 기발한 증거로 표시돼요. 부적절한 글은 ✕로 지워요. 다시 눌러도 두 번 쌓이지 않아요.</p></div></div>
+   <div class="grid" style="grid-template-columns:repeat(4,1fr)">${WHERE.map(w => { const list = ev.filter(([, x]) => x.where === w); return `<div class="card" style="background:#e9f1e6"><div class="row" style="justify-content:space-between"><b>${w === '학교' || w === '동네' || w === '집' ? '우리 ' + w : w}</b><b class="muted">${list.filter(([, x]) => !x.dup).length}</b></div>${list.map(card).join('') || '<p class="muted">아직 없어요</p>'}</div>`; }).join('')}</div>`;
 };
 function evPick() { const ids = ents(room.evidence).filter(([, x]) => !x.dup).map(([k]) => k); if (!ids.length) return toast('심사할 증거가 없어요.'); setState({ evPick: ids[Math.floor(Math.random() * ids.length)] }); }
-function evAward() {
-  const ev = ents(room.evidence); const cnt = {};
-  ev.forEach(([, x]) => !x.dup && (cnt[x.g] = (cnt[x.g] || 0) + 1));
-  const max = Math.max(0, ...Object.values(cnt));
-  const up = {};
-  ents(room.scores).forEach(([id]) => id.startsWith('ev_') && (up[id] = null));
-  if (max > 0) Object.keys(cnt).filter(g => cnt[g] === max).forEach(g => (up['ev_most_' + g] = { g: Number(g), amt: 1000, reason: '탐정단 최다 증거', memo: max + '개', s: Number(st().session) || 1, at: now() }));
-  ev.filter(([, x]) => x.star && !x.dup).forEach(([id, x]) => (up['ev_star_' + id] = { g: x.g, amt: 500, reason: '★ 증거', memo: x.what, s: Number(st().session) || 1, at: now() }));
-  DB.update(P('scores'), up); toast('탐정단 상을 줬어요! (다시 눌러도 두 번 쌓이지 않아요)');
+function evAwardMost() {
+  const cnt = evCounts(room), max = Math.max(0, ...Object.values(cnt)), up = {};
+  ents(room.scores).forEach(([id]) => id.startsWith('ev_most_') && (up[id] = null));
+  if (max > 0) groups(room).filter(g => cnt[g] === max).forEach(g => (up['ev_most_' + g] = { g, amt: 1000, reason: '탐정단 최다 증거', memo: max + '개', s: Number(st().session) || 1, at: now() }));
+  DB.update(P('scores'), up); toast('가장 많이 찾은 모둠에 +1천만을 줬어요.');
 }
+function evAwardStar() {
+  const up = {};
+  ents(room.scores).forEach(([id]) => id.startsWith('ev_star_') && (up[id] = null));
+  const gs = [...new Set(ents(room.evidence).filter(([, x]) => x.star && !x.dup).map(([, x]) => x.g))];
+  gs.forEach(g => (up['ev_star_' + g] = { g, amt: 500, reason: '★ 기발한 증거', memo: '', s: Number(st().session) || 1, at: now() }));
+  DB.update(P('scores'), up); toast('★ 기발한 증거 모둠에 +5백만을 줬어요.');
+}
+function evAward() { evAwardMost(); evAwardStar(); }
 
 /* 3. 회사 소개 */
+const techCard = () => `<details class="card"><summary><b>💡 Gemini를 활용한 창업 아이디어 (퓨샷 · 페르소나 기법)</b></summary><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:10px"><div class="card" style="background:#EEF7E6"><h3>① 퓨샷(Few-shot) 기법</h3><p>AI에게 <b>몇 가지 예시를 보여 주고</b> 원하는 답변을 유도하는 방법</p><p class="present" style="font-size:1.2rem">“일회용품을 줄일 수 있는 창업 아이디어를 5개만 제안해 줘!”</p></div><div class="card" style="background:#E8F1FB"><h3>② 페르소나(Persona) 기법</h3><p>AI에게 <b>특정 역할을 부여</b>하고 그 역할에 맞는 답변을 유도하는 방법</p><p class="present" style="font-size:1.2rem">“다음 페르소나에 맞는 창업 아이디어를 제안해 줘! - 페르소나: 바쁜 고등학생, 친환경에 관심이 많음”</p></div></div></details>`;
 VIEWS.company = () => {
   const pg = st().presentG;
-  return `${pg ? (() => { const c = doc(room, pg).company || {}; const L = companyLines(c); return `<div class="card" style="background:#FFFBEA"><div class="row" style="justify-content:space-between"><h2>${esc(gname(room, pg))} 발표</h2><button class="ghost" onclick="setState({presentG:null})">닫기</button></div>
+  return `${techCard()}${pg ? (() => { const c = doc(room, pg).company || {}; const L = companyLines(c); return `<div class="card" style="background:#FFFBEA"><div class="row" style="justify-content:space-between"><h2>${esc(gname(room, pg))} 발표</h2><button class="ghost" onclick="setState({presentG:null})">닫기</button></div>
      <div class="present">우리 기업의 이름은 <b>${esc(c.name || '___')}</b>입니다<br><b>${esc(c.problem || '___')}</b> 문제를 해결하려고 합니다<br>세상은 <b>${esc(c.world || '___')}</b> 좋아집니다</div>${rolesHTML(c, true)}
      <h3>1분 소개 대본</h3><p style="white-space:pre-line;font-size:1.2rem">${esc(companyScript(c))}</p></div>`; })() : ''}
    <div class="grid">${groups(room).map(g => { const c = doc(room, g).company || {}; return `<div class="card"><h3>${esc(gname(room, g))}</h3>
