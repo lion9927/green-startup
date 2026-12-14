@@ -314,7 +314,13 @@ function timerHTML(t, big) {
   if (!t) return '';
   return `<div class="timer ${big ? 'big' : ''}"><div class="tlabel">${esc(t.label || '타이머')}</div><div class="tnum tmr">${fmtTime(timerLeft(t))}</div><div class="tbar"><i class="tmrbar"></i></div></div>`;
 }
+function ringTimerHTML(t, size = 230) {
+  const r = 100, C = 2 * Math.PI * r, left = timerLeft(t), f = t?.dur ? left / t.dur : 1;
+  return `<div style="position:relative;width:${size}px;height:${size}px;margin:0 auto"><svg viewBox="0 0 230 230" width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="115" cy="115" r="${r}" fill="none" stroke="#e3eee0" stroke-width="18"/><circle class="tmrring" data-c="${C}" cx="115" cy="115" r="${r}" fill="none" stroke="#4E8B53" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - f)}" style="transition:stroke-dashoffset .25s linear"/></svg>
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="num tmr" style="font-size:${size * 0.27}px;line-height:1">${fmtTime(left)}</div><div class="muted" style="font-size:${Math.max(12, size * 0.06)}px">${esc(t?.label || '대기 중')}</div></div></div>`;
+}
 function tickTimers(t) {
+  if (t) { const lf = timerLeft(t); document.querySelectorAll('.tmrring').forEach(el => { const C = +el.dataset.c; el.setAttribute('stroke-dashoffset', C * (1 - (t.dur ? lf / t.dur : 0))); el.setAttribute('stroke', lf <= 0 ? '#C0392B' : lf <= 10 ? '#E07A3F' : '#4E8B53'); }); }
   if (!t) return;
   const left = timerLeft(t);
   document.querySelectorAll('.tmr').forEach(el => { el.textContent = fmtTime(left); el.classList.toggle('done', t && left <= 0); });

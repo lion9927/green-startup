@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=14"></script>
-<script src="common.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="common.js?v=15"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -294,10 +294,31 @@ function setTimer(dur, label) { setState({ timer: { dur, remain: dur, end: now()
 function pauseTimer() { const t = st().timer; if (!t) return; if (t.end) setState({ timer: { ...t, remain: timerLeft(t), end: null } }); else setState({ timer: { ...t, end: now() + timerLeft(t) * 1000 } }); }
 const timerCtl = presets => `<div class="row" style="justify-content:center;margin-top:10px">${presets.map(([d, l]) => `<button class="sun" onclick="setTimer(${d},'${l}')">▶ ${l}</button>`).join('')}
   <button class="ghost" onclick="pauseTimer()">⏯ 멈춤/계속</button><button class="ghost" onclick="setState({timer:null})">⏹ 지우기</button></div>`;
-VIEWS.boar = () => `<div class="card"><h2>🐗 멧돼지 잠입 챌린지</h2><p>모둠이 작전을 짜고, 멧돼지가 센서 경비 시스템을 몰래 통과할 수 있는지 도전해요!</p>
-  ${timerHTML(st().timer || { dur: 60, remain: 60, label: '대기 중' }, true)}
-  ${timerCtl([[60, '1분 작전'], [30, '30초 잠입']])}</div>
-  <div class="card"><h2>이긴 모둠에 +1천만</h2><div class="row">${groups(room).map(g => `<button onclick="give(${g},1000,'멧돼지 잠입 승리')">${esc(gname(room, g))}</button>`).join('')}</div></div>`;
+VIEWS.boar = () => {
+  const s = st(), t = s.timer || { dur: 60, remain: 60, label: '1분 작전' }, G = s.boarGuard, B = s.boarBoar, ok = G && B && G !== B;
+  const pickRow = (key, cur, other) => `<div class="row">${groups(room).map(g => `<button class="chip ${cur === g ? 'on' : ''}" style="${other === g ? 'opacity:.4' : ''}" onclick="setState({${key}:${cur === g ? null : g}})"><span style="color:${gcolor(g)}">●</span> ${esc(gname(room, g))}</button>`).join('')}</div>`;
+  const rounds = ents(room.boar).sort((a, b) => b[1].at - a[1].at);
+  return `<div class="card"><h2 style="margin:0">🐗 멧돼지 잠입 챌린지</h2><div class="muted">1분 작전 → 30초 잠입. 경보가 울리면 <b>경비 모둠</b>, 못 울리면 <b>멧돼지 모둠</b> +1천만.</div></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+   <div class="card" style="text-align:center">${ringTimerHTML(t, 260)}
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="${t.dur === 60 ? '' : 'ghost'}" onclick="boarTimer(60,'1분 작전')">1분 작전</button><button class="${t.dur === 30 ? '' : 'ghost'}" onclick="boarTimer(30,'30초 잠입')">30초 잠입</button></div>
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="sun" onclick="boarStart()">${t.end ? '⏸ 멈춤' : '▶ 시작'}</button><button class="ghost" onclick="boarTimer(t0().dur, t0().label)">↺ 처음부터</button></div></div>
+   <div class="card"><b>🛡️ 경비 모둠 (센서 설치)</b>${pickRow('boarGuard', G, B)}
+    <b style="display:block;margin-top:10px">🐗 멧돼지 모둠 (잠입)</b>${pickRow('boarBoar', B, G)}
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px"><button class="danger" ${ok ? '' : 'disabled'} onclick="boarWin('guard')">🚨 경보 울림!<br>경비 성공</button><button ${ok ? '' : 'disabled'} onclick="boarWin('boar')">🐗 가져감!<br>멧돼지 승리</button></div>
+    <h3>라운드 기록</h3>${rounds.map(([id, r], n) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #e3eee0;padding:4px 0"><span>${rounds.length - n}라운드 · 🛡️ ${esc(gname(room, r.guard))} vs 🐗 ${esc(gname(room, r.boar))} → <b>${r.win === 'guard' ? '🚨 경비 승' : '🐗 멧돼지 승'}</b> (${esc(gname(room, r.win === 'guard' ? r.guard : r.boar))} +1천만)</span><button class="small ghost" onclick="boarUndo('${id}')">✕</button></div>`).join('') || '<p class="muted">두 모둠을 고르고 판정 버튼을 누르세요. 이긴 모둠에 +1천만이 자동으로 들어가요.</p>'}</div></div>`;
+};
+const t0 = () => st().timer || { dur: 60, label: '1분 작전' };
+function boarTimer(dur, label) { setState({ timer: { dur, remain: dur, end: null, label } }); }
+function boarStart() { const t = st().timer; if (!t) return setState({ timer: { dur: 60, remain: 60, end: now() + 60000, label: '1분 작전' } }); if (!t.end && timerLeft(t) <= 0) return setState({ timer: { ...t, remain: t.dur, end: now() + t.dur * 1000 } }); pauseTimer(); }
+function boarWin(w) {
+  const s = st(), G = s.boarGuard, B = s.boarBoar; if (!G || !B || G === B) return toast('경비 모둠과 멧돼지 모둠을 다르게 골라 주세요.');
+  const id = uid(), wg = w === 'guard' ? G : B;
+  DB.set(P('boar/' + id), { guard: G, boar: B, win: w, at: now() });
+  give(wg, 1000, w === 'guard' ? '멧돼지 잠입: 경비 성공' : '멧돼지 잠입: 멧돼지 승리', gname(room, G) + ' vs ' + gname(room, B), 'boar_' + id);
+  setState({ boarGuard: null, boarBoar: null, boarLast: { win: w, g: wg, at: now() } }); toast(gname(room, wg) + ' +1천만!');
+}
+function boarUndo(id) { if (!confirm('이 라운드와 점수를 지울까요?')) return; DB.remove(P('boar/' + id)); DB.remove(P('scores/boar_' + id)); }
 
 /* 5. 센서 퀴즈 */
 VIEWS.quiz = () => {

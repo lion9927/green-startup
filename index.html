@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=14"></script>
-<script src="common.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="common.js?v=15"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -135,7 +135,16 @@ const ideaCard = () => { const ip = ideaPrompts(room, me.g); return `<details cl
   <a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:28px;margin-top:10px" href="https://gemini.google.com/app" target="_blank" rel="noopener">🤖 제미나이 열기</a>
   <p class="muted" style="font-size:.85rem">마음에 드는 아이디어를 골라 아래 회사 소개를 채워요. ※ 이름·학교·연락처는 넣지 않아요.</p></details>`; };
 /* 멧돼지 */
-SV.boar = () => `<div class="card"><h2>🐗 멧돼지 잠입 챌린지</h2><p>모둠끼리 작전을 짜고, 센서 경비 시스템을 몰래 통과해 봐요!</p>${timerHTML(room.state?.timer || { dur: 60, remain: 60, label: '선생님이 시작할 때까지 기다려요' })}</div>`;
+SV.boar = () => {
+  const s = room.state || {}, t = s.timer || { dur: 60, remain: 60, label: '선생님이 시작할 때까지 기다려요' }, L = s.boarLast;
+  const role = s.boarGuard === me.g ? '<div class="card" style="background:#E3F0FF;text-align:center"><div class="num" style="font-size:1.6rem">🛡️ 우리는 경비 모둠!</div>센서를 설치해서 멧돼지가 오면 경보를 울려요.</div>'
+    : s.boarBoar === me.g ? '<div class="card" style="background:#FFE6DE;text-align:center"><div class="num" style="font-size:1.6rem">🐗 우리는 멧돼지 모둠!</div>센서에 걸리지 않게 몰래 잠입해요.</div>'
+    : '<div class="card" style="text-align:center">👀 이번 라운드는 응원하며 지켜봐요.</div>';
+  const fresh = L && now() - L.at < 15000;
+  return `<div class="card"><h2>🐗 멧돼지 잠입 챌린지</h2><p class="muted">1분 작전 → 30초 잠입. 경보가 울리면 경비 모둠, 못 울리면 멧돼지 모둠 +1천만!</p></div>${role}
+  ${fresh ? `<div class="card" style="background:#FFFBEA;text-align:center;font-size:1.3rem"><b>${L.win === 'guard' ? '🚨 경보 울림! 경비 성공' : '🐗 가져감! 멧돼지 승리'}</b><br>${esc(gname(room, L.g))} +1천만</div>` : ''}
+  <div class="card">${ringTimerHTML(t, 220)}</div>`;
+};
 
 /* 센서 퀴즈 */
 SV.quiz = () => {
