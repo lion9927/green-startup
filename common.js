@@ -228,9 +228,26 @@ const roleList = c => ROLES.filter(x => (c?.roles?.[x.k] || '').trim()).map(x =>
 function rolesHTML(c, big) {
   return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(${big ? 170 : 120}px,1fr));gap:8px;margin-top:8px">${ROLES.map(x => `<div style="background:${x.bg};border-radius:14px;padding:8px;text-align:center"><div class="num" style="font-size:${big ? 1.6 : 1.1}rem">${x.i} ${x.n}</div><div class="muted" style="font-size:.8rem">${x.r}</div><b style="font-size:${big ? 1.4 : 1}rem">${esc(c?.roles?.[x.k] || '-')}</b></div>`).join('')}</div>`;
 }
+function scriptLines(c, fb) {
+  const nm = c.name || '___', who = k => (c.roles?.[k] || '').trim(), first = ['ceo', 'cto', 'cmo', 'cdo', 'coo'].map(who).find(Boolean) || fb || '발표자';
+  const sp = ks => { for (const k of ks) if (who(k)) return { who: who(k), role: ROLES.find(x => x.k === k).n }; return { who: first, role: '' }; };
+  return [
+    [sp(['ceo']), `안녕하세요! 저희는 그린 스타트업 '${nm}'입니다.`],
+    [sp(['cmo', 'ceo']), `우리 마을에는 '${c.problem || '___'}' 문제가 있습니다.`],
+    [sp(['cto', 'ceo']), `우리 기업 ${josa(nm, '은/는')} 마이크로비트 센서로 이 문제를 해결하려고 합니다.`],
+    [sp(['cdo', 'ceo']), `이 문제를 해결하면 세상은 ${c.world || '___'} 좋아집니다.`],
+    [sp(['coo', 'ceo']), `앞으로 ${josa(nm, '이/가')} 만들어 갈 변화를 응원해 주세요. 감사합니다!`]
+  ].map(([s, t]) => ({ ...s, t }));
+}
+function scriptHTML(c, fb, big) {
+  if (!c?.name) return '<p class="muted">회사 이름을 먼저 적어 주세요.</p>';
+  const L = scriptLines(c, fb), sec = Math.max(15, Math.round(L.reduce((a, x) => a + x.t.replace(/\s/g, '').length, 0) / 6));
+  return `<ol style="margin:6px 0;padding-left:1.6em;font-size:${big ? 1.35 : 1}rem;line-height:1.7">${L.map(x => `<li style="margin:4px 0"><span style="background:#DDEFD6;color:#1F6B3A;border-radius:8px;padding:1px 8px;font-size:.8em;font-weight:700;margin-right:6px">${esc(x.who)}${x.role ? ' · ' + x.role : ''}</span>${esc(x.t)}</li>`).join('')}</ol>
+  <p class="muted" style="font-size:.85rem;margin:4px 0 0">이름이 붙은 문장을 나눠서 읽어요. 약 ${sec}초</p>`;
+}
 function companyScript(c) {
   if (!c.name) return '회사 이름을 먼저 적어 주세요.';
-  return `안녕하세요! 저희 회사의 이름은 ${c.name}입니다.\n요즘 우리 마을에는 ${josa(c.problem || '___', '이/가')} 큰 문제예요.\n${josa(c.name, '은/는')} 마이크로비트 센서를 활용해서 이 문제를 해결하려고 해요.\n저희 덕분에 세상은 ${c.world || '___'} 좋아질 거예요.\n우리 마을을 더 푸르게 만드는 ${c.name}, 꼭 기억해 주세요! 감사합니다.` + (roleList(c).length ? `\n\n👥 우리 회사 사람들: ${roleList(c).join(', ')}` : '');
+  return scriptLines(c).map((x, n) => `${n + 1}. [${x.who}] ${x.t}`).join('\n') + (roleList(c).length ? `\n\n👥 우리 회사 사람들: ${roleList(c).join(', ')}` : '');
 }
 const sensorList = p => Object.keys(p?.sensors || {}).filter(k => p.sensors[k]);
 const outputList = p => Object.keys(p?.outputs || {}).filter(k => p.outputs[k]);

@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=13"></script>
-<script src="common.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="common.js?v=14"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -124,7 +124,7 @@ const roleForm = () => { const mem = vals(room.students).filter(s => s.g === me.
 function takeRole(k) { DB.set(P(`docs/${me.g}/company/roles/${k}`), me.nick); toast('역할을 맡았어요!'); }
 SV.company = () => { const c = mydoc().company || {}; const L = companyLines(c); return `${ideaCard()}<div class="card"><h2>🏢 우리 회사 소개</h2>${companyForm()}${savedNote}</div>
   <div class="card" style="background:#FFFBEA"><h3>발표 화면</h3><p class="present" style="font-size:1.3rem">${esc(L.l1)}<br>${esc(L.l2)}<br>${esc(L.l3)}</p>${rolesHTML(c)}
-  <h3>1분 소개 대본</h3><p style="white-space:pre-line">${esc(companyScript(c))}</p></div>`; };
+  </div><div class="card"><h3 style="margin-top:0">🎤 1분 회사 소개 대본</h3>${scriptHTML(c, me.nick)}</div>`; };
 
 const ideaCard = () => { const ip = ideaPrompts(room, me.g); return `<details class="card" style="background:#FFFBEA" open><summary><b>💡 아이디어가 막히면 Gemini에게 물어봐요</b></summary>
   <h3 style="margin-top:12px">① 퓨샷(Few-shot) 기법</h3><p class="muted" style="font-size:.9rem">AI에게 <b>몇 가지 예시를 보여 주고</b> 원하는 답변을 유도해요.</p>
