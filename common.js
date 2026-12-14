@@ -56,7 +56,7 @@ function demoDB() {
     listRooms(cb) { return this.on('rooms', r => { const o = {}; ents(r).forEach(([k, v]) => v && v.app === APP && (o[k] = v)); cb(o); }); }
   };
 }
-const DB = DEMO ? demoDB() : fbDB();
+let DB; try { DB = DEMO ? demoDB() : fbDB(); } catch (e) { console.error(e); DB = demoDB(); setTimeout(() => toast('인터넷 연결(Firebase)이 안 돼서 이 컴퓨터 안에서만 동작해요.', null, null, 10000), 500); }
 
 /* ---------- 돈(기업가치) 표시: 단위는 '만 원' ---------- */
 function manStr(m) { // 1~9999
