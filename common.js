@@ -173,7 +173,7 @@ const doc = (room, g) => room?.docs?.[g] || {};
 function gname(room, g) { return doc(room, g).company?.name?.trim() || room?.groupNames?.[g] || `${g}모둠`; }
 function totals(room) {
   const t = {}; groups(room).forEach(g => (t[g] = BASE));
-  vals(room?.scores).forEach(s => { if (t[s.g] != null) t[s.g] += Number(s.amt) || 0; });
+  vals(room?.scores).forEach(s => { const a = Number(s.amt); if (t[s.g] != null && Number.isFinite(a) && Math.abs(a) <= 100000) t[s.g] += a; });
   return t;
 }
 function ranking(room) {
