@@ -232,6 +232,7 @@ VIEWS.connect = () => {
      <div class="num" style="font-size:4.5rem;color:var(--forest)">${code}</div><div class="muted">방 번호</div>
      <p style="word-break:break-all;font-size:.9rem">${esc(studentURL(code))}</p>
      ${DEMO ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(studentURL(code))}" target="_blank">학생 탭 열기(체험)</a>` : ''}</div>
+   <div class="card" style="text-align:center"><h2>🎯 1차시 퀴즈앤 (선생님용)</h2><p>퀴즈를 열고 PIN 번호를 칠판에 띄워 주세요. 학생은 접속 화면의 「퀴즈앤 참여하기」로 들어와요.</p><a href="https://www.quizn.show/quz/show/myShowMain.do" target="_blank" rel="noopener"><button class="sun" style="width:100%">🎯 퀴즈앤 내 퀴즈 열기</button></a></div>
    <div class="card"><div class="row" style="justify-content:space-between"><h2>들어온 학생 ${stus.length}명</h2>${groupCountCtl()}</div>
      ${groups(room).map(g => { const m = stus.filter(x => x.g === g); return `<div style="margin:8px 0"><b>${esc(gname(room, g))}</b> <span class="muted">(${m.length}명)</span><div>${m.map(x => `<span class="chip">${esc(x.nick)}</span>`).join('') || '<span class="muted">아직 없어요</span>'}</div></div>`; }).join('')}</div></div>`;
 };
