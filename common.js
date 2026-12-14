@@ -143,7 +143,7 @@ function wiringSVG(p) {
     const name = part.n.length > 13 ? part.n.slice(0, 12) + '…' : part.n;
     let s = `<rect x="${x}" y="${y}" width="150" height="72" rx="12" fill="${color}" stroke="#0E3B2E" stroke-width="2"/><text x="${x + 82}" y="${y + 20}" text-anchor="middle" font-size="11" fill="#0E3B2E" font-weight="700">${kind}</text><text x="${x + 82}" y="${y + 38}" text-anchor="middle" font-size="12.5" fill="#0E3B2E" font-weight="900">${esc(name)}</text>`;
     if (!part.ext) return s + `<text x="${x + 82}" y="${y + 58}" text-anchor="middle" font-size="11" fill="#1F8A4C">마이크로비트 안에 있어요 · 연결 없음</text>`;
-    s += `<text x="${x + 82}" y="${y + 58}" text-anchor="middle" font-size="11" fill="#0E3B2E">${pin ? pin + '에 연결' : '핀을 골라요'}</text>`;
+    s += `<text x="${x + 82}" y="${y + 58}" text-anchor="middle" font-size="11" fill="#0E3B2E">${pin ? pin + '에 연결' : '↑ 위에서 핀을 골라요'}</text>`;
     ['S', 'V', 'G'].forEach((k, i) => { const yy = y + 16 + i * 20; s += `<circle cx="${x}" cy="${yy}" r="5" fill="${col[k]}"/><text x="${x + 9}" y="${yy + 4}" font-size="10" font-weight="700" fill="${col[k] === '#222' ? '#222' : col[k]}">${k}</text>`;
       if (pin && PINS.includes(pin)) { const sx = px(pin), sy = rowY[k]; s += `<path d="M${sx} ${sy} C ${sx + 70} ${sy}, ${x - 50} ${yy}, ${x - 5} ${yy}" fill="none" stroke="${col[k]}" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>`; } });
     return s;

@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=19"></script>
-<script src="common.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="common.js?v=20"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -210,7 +210,14 @@ const gemForm = () => `<h3>🤖 제미나이에게 센서 추천 받기</h3><p c
   <textarea readonly style="min-height:180px;font-size:.9rem">${esc(geminiPrompt(room, me.g))}</textarea>
   <button class="lime" style="width:100%" onclick="copyText(geminiPrompt(room, me.g))">📋 질문 복사하기</button>
   ${fieldIn('plan.gemRec', '제미나이가 추천한 센서 2가지', '예: 토양 수분, 빛')}${fieldIn('plan.finalSensor', '✅ 우리가 고른 최종 센서', '예: 토양 수분')}${fieldIn('plan.reason', '그렇게 고른 이유', '예: 흙이 마른 걸 바로 알 수 있어서요', true)}`;
-const wSel = (key, list, cur, ph) => `<select onchange="DB.set(P('docs/${me.g}/plan/${key}'),this.value||null)"><option value="">${ph}</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+const wSel = (key, list, cur, ph) => `<select onchange="wPick('${key}',this.value)"><option value="">${ph}</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+function wPick(key, v) {
+  const p = mydoc().plan || {}, up = { [key]: v || null };
+  if (key === 'inPart' && v && !p.inPin) up.inPin = 'P0';
+  if (key === 'outPart' && v && !p.outPin) up.outPin = /부저/.test(v) ? 'P2' : 'P1';
+  if (up.inPin && up.inPin === (p.outPin || up.outPin)) up.inPin = 'P8';
+  DB.update(P('docs/' + me.g + '/plan'), up);
+}
 const wireForm = p => { const ip = partOf(IN_PARTS, p.inPart), op = partOf(OUT_PARTS, p.outPart); return `<div class="card" style="background:#F4F8F2;margin-top:12px"><h3 style="margin-top:0">🔌 마이크로비트 연결도 (입력 · 출력 · 전원 · 접지)</h3>
   <p class="muted" style="font-size:.9rem">사용한 부품과 핀을 고르면 선이 어떻게 이어지는지 그림이 나와요.</p>
   <label>📡 입력 부품</label>${wSel('inPart', IN_PARTS.map(x => x.n), p.inPart, '입력 부품 고르기')}${ip?.ext ? `<label>입력 핀 (신호 S)</label>${wSel('inPin', PINS, p.inPin, '핀 고르기')}` : ''}
