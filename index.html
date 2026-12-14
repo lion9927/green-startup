@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=11"></script>
-<script src="common.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="common.js?v=12"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -67,10 +67,9 @@ function join() {
   render();
 }
 function exitRoom() {
-  if (!confirm('처음 화면(방 번호 넣기)으로 갈까요? 우리 모둠 기록은 그대로 남아요.')) return;
+  if (!confirm('닉네임·모둠 고르는 화면으로 갈까요? 우리 모둠 기록은 그대로 남아요.')) return;
   if (me && room) DB.remove(P('students/' + me.sid));
-  Object.keys(localStorage).filter(k => k.startsWith('green_me_')).forEach(k => localStorage.removeItem(k));
-  location.href = 'index.html' + (DEMO ? '?demo=1' : '');
+  localStorage.removeItem(myKey()); me = null; pickG = null; closeModal(); render(); scrollTo(0, 0);
 }
 function leave() { if (!confirm('닉네임·모둠을 다시 고를까요?')) return; DB.remove(P('students/' + me.sid)); localStorage.removeItem(myKey()); me = null; render(); }
 
@@ -80,7 +79,7 @@ const D = (path) => path.split('.').reduce((o, k) => (o || {})[k], mydoc()) ?? '
 function render() {
   if (!room) return;
   if (me && me.g > gc(room)) { localStorage.removeItem(myKey()); me = null; }
-  if (!me) { app().innerHTML = `<div class="top"><span class="title">🌱 그린 스타트업</span><span>방 ${code}</span><button class="ghost small" style="margin-left:auto" onclick="location.href='index.html'+(DEMO?'?demo=1':'')">🏠 처음으로</button></div><div class="wrap" id="gpick">${joinView()}</div>`; return; }
+  if (!me) { app().innerHTML = `<div class="top"><span class="title">🌱 그린 스타트업</span><span>방 ${code}</span><button class="ghost small" style="margin-left:auto" onclick="location.href='index.html'+(DEMO?'?demo=1':'')">🔢 방 번호 다시 넣기</button></div><div class="wrap" id="gpick">${joinView()}</div>`; return; }
   if (!window.__imgSub) { window.__imgSub = 1; unsubs.push(DB.on(`greenImgs/${code}/${me.g}`, v => { myImgs = v || {}; safeRender(render); })); }
   const rk = ranking(room).find(x => x.g === me.g) || {};
   const tab = room.state?.tab || 'connect';
