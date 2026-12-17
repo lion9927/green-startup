@@ -21,7 +21,7 @@ const st = () => room?.state || {};
 const setState = o => DB.update(P('state'), o);
 const S_TABS = [
   { k: 'connect', n: '📶 접속' }, { k: 'goal', n: '🌍 SDGs 고르기' }, { k: 'role', n: '👥 역할 나누기' },
-  { k: 'plan', n: '🤖 네오봇 발명' }, { k: 'poster', n: '🎨 캔바 포스터' }, { k: 'present', n: '🎤 발표·투표' }, { k: 'finish', n: '📝 만족도·카훗' }, { k: 'award', n: '🏅 시상' }
+  { k: 'plan', n: '🤖 네오봇 발명' }, { k: 'poster', n: '🎨 캔바 포스터' }, { k: 'present', n: '🎤 발표·투표' }, { k: 'award', n: '🏅 시상' }, { k: 'finish', n: '📝 만족도·카훗' }
 ];
 const VIEWS = {};
 
@@ -103,7 +103,7 @@ function render() {
   <div class="wrap" id="main">${t ? `<div style="max-width:420px;margin:0 auto 10px">${timerHTML(t, true)}</div>` : ''}${(VIEWS[view] || VIEWS.connect)()}</div>`;
   tickTimers(t);
   if (view === 'connect') { const q = document.getElementById('qr'); q && makeQR(q, sURL(code), 220); }
-  if (view === 'finish') { [['qrSv', SURVEY_URL], ['qrKa', KAHOOT_URL], ['qrCv', CANVA_INVITE]].forEach(([id, u]) => { const q = document.getElementById(id); q && makeQR(q, u, 200); }); }
+  if (view === 'finish') { [['qrSv', SURVEY_URL], ['qrKa', KAHOOT_URL]].forEach(([id, u]) => { const q = document.getElementById(id); q && makeQR(q, u, 200); }); }
 }
 window.render = render;
 setInterval(() => room && st().timer && (!st().timer.tab || st().timer.tab === view) && tickTimers(st().timer), 250);
@@ -162,10 +162,9 @@ VIEWS.present = () => {
 function drawOrder() { const o = groups(room).sort(() => Math.random() - 0.5); setState({ pitch: { order: o, cur: 0 } }); }
 function movePitch(d) { const p = st().pitch; if (!p?.order) return toast('발표 순서를 먼저 뽑아 주세요.'); setState({ pitch: { ...p, cur: Math.max(0, Math.min(p.order.length - 1, (p.cur || 0) + d)) } }); }
 
-VIEWS.finish = () => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start">
+VIEWS.finish = () => `<div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
   <div class="card" style="text-align:center;background:#FFFBEA"><h2>① 📝 만족도 조사 (사후)</h2><p>주소창에 이렇게 쳐요</p><p class="num" style="font-size:2.2rem;margin:6px 0;word-break:keep-all">${SURVEY_SHORT}</p><div id="qrSv" style="display:flex;justify-content:center;margin:10px 0"></div><a class="btn sun" style="text-decoration:none" href="${SURVEY_URL}" target="_blank" rel="noopener">설문 열기</a></div>
-  <div class="card" style="text-align:center"><h2>② 🎯 카훗 퀴즈</h2><p>학생은 <b>kahoot.it</b>에 들어가 선생님이 보여 주는 <b>PIN</b>을 넣어요.</p><div id="qrKa" style="display:flex;justify-content:center;margin:10px 0"></div><a class="btn" style="text-decoration:none" href="https://create.kahoot.it/" target="_blank" rel="noopener">카훗 열기 (선생님)</a></div>
-  <div class="card" style="text-align:center"><h2>③ 🎨 캔바</h2><p>포스터를 마저 다듬거나 우리 반 캔바에 참여해요.</p><div id="qrCv" style="display:flex;justify-content:center;margin:10px 0"></div><a class="btn" style="text-decoration:none" href="${CANVA_INVITE}" target="_blank" rel="noopener">🎟 캔바 초대 링크</a></div></div>`;
+  <div class="card" style="text-align:center"><h2>② 🎯 카훗 퀴즈</h2><p>학생은 <b>kahoot.it</b>에 들어가 선생님이 보여 주는 <b>PIN</b>을 넣어요.</p><div id="qrKa" style="display:flex;justify-content:center;margin:10px 0"></div><a class="btn" style="text-decoration:none" href="https://create.kahoot.it/" target="_blank" rel="noopener">카훗 열기 (선생님)</a></div></div>`;
 VIEWS.award = () => {
   const s = st(), aw = s.awards || {}, vc = voteCount(room), best = groups(room).slice().sort((a, b) => vc[b] - vc[a]);
   return `<div class="card" style="text-align:center;background:#FFFBEA"><h2>⭐ 친구들이 뽑은 최고의 발명</h2>
