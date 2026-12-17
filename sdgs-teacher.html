@@ -86,13 +86,13 @@ function lock() { localStorage.removeItem('sdgs_t_' + code); render(); }
 
 /* ---------- 화면 ---------- */
 function go(k) { view = k; setState({ tab: k }); render(); }
-function setTimer(dur, label) { setState({ timer: { dur, remain: dur, end: now() + dur * 1000, label } }); }
-function addTime(d) { const t = st().timer; if (!t) return setTimer(Math.max(10, 60 + d), '1분 발표'); const left = Math.max(0, timerLeft(t) + d); setState({ timer: { ...t, dur: Math.max(t.dur + d, left, 10), remain: left, end: t.end ? now() + left * 1000 : null } }); }
+function setTimer(dur, label) { setState({ timer: { dur, remain: dur, end: now() + dur * 1000, label, tab: view } }); }
+function addTime(d) { const t = st().timer; if (!t || t.tab !== view) return setTimer(Math.max(10, 60 + d), '1분 발표'); const left = Math.max(0, timerLeft(t) + d); setState({ timer: { ...t, dur: Math.max(t.dur + d, left, 10), remain: left, end: t.end ? now() + left * 1000 : null } }); }
 function pauseTimer() { const t = st().timer; if (!t) return; if (t.end) setState({ timer: { ...t, remain: timerLeft(t), end: null } }); else setState({ timer: { ...t, end: now() + timerLeft(t) * 1000 } }); }
 function render() {
   if (!room) return;
   if (!unlocked()) { if (!document.getElementById('pin')) pinGate(); return; }
-  const s = st(), t = s.timer;
+  const s = st(), t = s.timer && (!s.timer.tab || s.timer.tab === view) ? s.timer : null;
   document.getElementById('app').innerHTML = `
   <div class="top"><span class="title">🌍 SDGs 네오봇 발명대회</span><span>${esc(room.title || '')}</span>
     <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
@@ -106,7 +106,7 @@ function render() {
   if (view === 'finish') { [['qrSv', SURVEY_URL], ['qrKa', KAHOOT_URL], ['qrCv', CANVA_INVITE]].forEach(([id, u]) => { const q = document.getElementById(id); q && makeQR(q, u, 200); }); }
 }
 window.render = render;
-setInterval(() => room && tickTimers(st().timer), 250);
+setInterval(() => room && st().timer && (!st().timer.tab || st().timer.tab === view) && tickTimers(st().timer), 250);
 const teamCard = (g, inner) => `<div class="card" style="margin:0;border-top:8px solid ${gcolor(g)}"><h3 style="margin:0 0 6px"><span style="color:${gcolor(g)}">●</span> ${esc(tname(room, g))}</h3>${inner}</div>`;
 const teamGrid = fn => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start">${groups(room).map(g => teamCard(g, fn(g))).join('')}</div>`;
 const members = g => vals(room.students).filter(x => x.g === g).map(x => x.nick);
@@ -149,7 +149,7 @@ VIEWS.present = () => {
   const s = st(), pr = s.pitch || {}, order = pr.order || [], cur = order[pr.cur ?? -1], vc = voteCount(room), nv = Object.keys(room.votes || {}).length;
   const max = Math.max(1, ...Object.values(vc));
   return `<div class="card row" style="justify-content:space-between"><h2 style="margin:0">🎤 발표·투표</h2>
-   <span class="row"><button class="lime" onclick="drawOrder()">🎲 발표 순서 뽑기</button><button class="ghost" onclick="movePitch(-1)">◀ 이전</button><button onclick="movePitch(1)">다음 팀 ▶</button><button class="sun" onclick="setTimer(60,'1분 발표')">⏱ 1분 발표</button><button class="ghost" onclick="addTime(-10)">−10초</button><button class="ghost" onclick="addTime(10)">+10초</button><button class="${s.timer?.end ? 'danger' : 'lime'}" onclick="pauseTimer()">${s.timer?.end ? '⏸ 멈춤' : '▶ 계속'}</button>
+   <span class="row"><button class="lime" onclick="drawOrder()">🎲 발표 순서 뽑기</button><button class="ghost" onclick="movePitch(-1)">◀ 이전</button><button onclick="movePitch(1)">다음 팀 ▶</button><button class="sun" onclick="setTimer(60,'1분 발표')">⏱ 1분 발표</button><button class="ghost" onclick="addTime(-10)">−10초</button><button class="ghost" onclick="addTime(10)">+10초</button><button class="${s.timer?.tab === 'present' && s.timer?.end ? 'danger' : 'lime'}" onclick="pauseTimer()">${s.timer?.tab === 'present' && s.timer?.end ? '⏸ 멈춤' : '▶ 계속'}</button>
    <button class="${s.voteOpen ? 'danger' : 'sun'}" onclick="setState({voteOpen:${!s.voteOpen}})">${s.voteOpen ? '⛔ 투표 마감' : '⭐ 투표 열기'}</button><button class="ghost" onclick="setState({voteShow:${!s.voteShow}})">${s.voteShow ? '결과 숨기기' : '📊 결과 공개'}</button></span></div>
    <div class="card row">${order.map((g, i) => `<span class="chip ${i === pr.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i}}})">${i + 1}. ${esc(tname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
    ${cur ? (() => { const im = imgs[cur] || {}, d = doc(room, cur); return `<div class="grid" style="grid-template-columns:1fr 1.2fr;align-items:start">

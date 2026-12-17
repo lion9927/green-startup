@@ -58,14 +58,14 @@ function render() {
      <button class="sun" style="width:100%;margin-top:14px" onclick="join()">들어가기</button></div></div>`; return;
   }
   if (!window.__imgSub) { window.__imgSub = 1; unsubs.push(DB.on(`greenImgs/${code}/${me.g}`, v => { myImgs = v || {}; safeRender(render); })); }
-  const tab = room.state?.tab || 'connect', t = room.state?.timer;
+  const tab = room.state?.tab || 'connect', tt = room.state?.timer, t = tt && (!tt.tab || tt.tab === tab) ? tt : null;
   app().innerHTML = `<div class="top"><span class="title" style="font-size:1.15rem"><span style="color:${gcolor(me.g)}">●</span> ${esc(tname(room, me.g))}</span><span style="font-size:.9rem" onclick="leave()">${esc(me.nick)} ✎</span>
      <span style="margin-left:auto">${goalBadge(mydoc().team?.goal)}</span></div>
    <div class="wrap">${t ? timerHTML(t) : ''}${(SV[tab] || SV.connect)()}</div>`;
   tickTimers(t);
 }
 window.render = render;
-setInterval(() => room && me && tickTimers(room.state?.timer), 250);
+setInterval(() => { const tt = room?.state?.timer; room && me && tt && (!tt.tab || tt.tab === room.state.tab) && tickTimers(tt); }, 250);
 document.addEventListener('change', e => {
   const f = e.target.dataset?.f; if (!f || !me) return;
   DB.set(P('docs/' + me.g + '/' + f.replace(/\./g, '/')), e.target.value.trim() || null); toast('저장했어요 ✍️', null, null, 1500);
