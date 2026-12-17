@@ -11,7 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js?v=24"></script>
 <script src="common.js?v=24"></script>
-<script src="sdgs-common.js?v=3"></script>
+<script src="sdgs-common.js?v=4"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -102,6 +102,7 @@ SV.plan = () => { const d = mydoc(), s = SG(d.team?.goal), acts = d.plan?.acts |
    <label>⚙️ 네오봇이 할 일 (여러 개 골라요)</label><div>${S_ACTS.map((a, i) => `<span class="chip ${acts[i] ? 'on' : ''}" onclick="DB.set(P('docs/${me.g}/plan/acts/${i}'),${!acts[i]}||null)">${a}</span>`).join('')}</div>
    ${fieldIn('plan.how', '🔧 작동 방법 (한 문장)', '예: 네모 모양으로 교실을 돌다가 불빛과 소리로 불 끄라고 알려 줘요', true)}
    ${fieldIn('plan.effect', '✨ 이 로봇이 있으면?', '예: 전기를 아껴서 지구가 덜 더워져요')}${note}</div>
+   <div class="card"><h3 style="margin-top:0">📷 우리 로봇 사진</h3><p class="muted" style="font-size:.9rem">꾸민 네오봇을 찍어서 올려요. 발표 때 TV에 나와요.</p>${myImgs.logo ? `<img src="${myImgs.logo}" style="width:100%;border-radius:12px">` : ''}<input type="file" accept="image/*" onchange="upImg(this,'logo',1200)"></div>
    <div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">🎤 우리 팀 1분 발표 대본</h3>${sScriptHTML(room, me.g, me.nick)}<p class="muted" style="font-size:.85rem">이름표가 붙은 친구가 그 문장을 읽어요. 역할을 정하면 이름이 바뀌어요.</p></div>`; };
 
 SV.poster = () => { const ck = mydoc().poster?.chk || {};
@@ -113,15 +114,24 @@ SV.poster = () => { const ck = mydoc().poster?.chk || {};
    <div class="card"><h3 style="margin-top:0">📝 포스터에 넣을 글</h3><textarea readonly style="min-height:150px;font-size:.9rem">${esc(posterText(room, me.g))}</textarea><button class="lime" style="width:100%" onclick="copyText(posterText(room, me.g))">📋 글 복사하기</button></div>
    <div class="card"><h3 style="margin-top:0">✅ 포스터 체크리스트</h3>${S_POSTER.map((c, i) => `<label style="font-weight:400"><input type="checkbox" style="width:auto;min-height:auto" ${ck[i] ? 'checked' : ''} onchange="DB.set(P('docs/${me.g}/poster/chk/${i}'),this.checked||null)"> ${c}</label>`).join('')}</div>
    <div class="card"><h3 style="margin-top:0">📤 포스터 올리기</h3>${myImgs.poster ? `<img src="${myImgs.poster}" style="width:100%;border-radius:12px">` : '<p class="muted">아직 안 올렸어요.</p>'}<input type="file" accept="image/*" onchange="upPoster(this)"></div>`; };
+async function upImg(inp, k, max) { const f = inp.files[0]; if (!f) return; try { await DB.set(`greenImgs/${code}/${me.g}/${k}`, await shrinkImage(f, max)); toast(k === 'logo' ? '로봇 사진을 올렸어요! 📷' : '올렸어요!'); } catch (e) { toast('사진을 올리지 못했어요. 다른 사진으로 해 봐요.'); } }
 async function upPoster(inp) { const f = inp.files[0]; if (!f) return; try { const data = await shrinkImage(f, 1400); await DB.set(`greenImgs/${code}/${me.g}/poster`, data); toast('포스터를 올렸어요! 🎉'); } catch (e) { toast('사진을 올리지 못했어요. 다른 사진으로 해 봐요.'); } }
 
-SV.present = () => { const s = room.state || {}, pr = s.pitch || {}, cur = pr.order?.[pr.cur ?? -1], my = room.votes?.[me.sid];
+SV.present = () => { const s = room.state || {}, pr = s.pitch || {}, cur = pr.order?.[pr.cur ?? -1], mv = myVote(), used = Object.values(mv).reduce((a, b) => a + b, 0), left = VOTE_PTS - used;
   return `${cur ? `<div class="card" style="border-top:8px solid ${gcolor(cur)};text-align:center"><div class="muted">지금 발표</div><h2 style="margin:4px 0">${esc(tname(room, cur))}</h2>${goalBadge(doc(room, cur).team?.goal)}<p style="font-size:1.2rem">🤖 ${esc(doc(room, cur).plan?.name || '')}</p></div>` : ''}
    ${cur === me.g ? `<div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">🎤 우리 차례! 대본</h3>${sScriptHTML(room, me.g, me.nick)}</div>` : ''}
-   <div class="card"><h2>⭐ 최고의 발명 투표</h2>${s.voteOpen ? `<p class="muted">가장 멋진 팀 하나를 골라요. (우리 팀은 고를 수 없어요) 다시 누르면 바꿀 수 있어요.</p>${groups(room).filter(g => g !== me.g).map(g => `<button class="${my === g ? 'sun' : 'ghost'}" style="width:100%;margin:4px 0;text-align:left" onclick="DB.set(P('votes/${me.sid}'),${g})">${my === g ? '⭐ ' : ''}${esc(tname(room, g))} · ${esc(doc(room, g).plan?.name || '')}</button>`).join('')}` : `<p class="muted">${my ? '투표했어요! ⭐ ' + esc(tname(room, my)) : '선생님이 투표를 열면 고를 수 있어요.'}</p>`}</div>`; };
+   <div class="card"><h2>⭐ 5점 투표</h2>${s.voteOpen ? `<p class="muted" style="font-size:.9rem">내 점수 <b>${VOTE_PTS}점</b>을 다른 팀들에 나눠 줘요. 한 팀에 몰아줘도 돼요. (우리 팀은 못 줘요)</p>
+     <p style="font-size:1.2rem;text-align:center">남은 점수 <b class="num" style="font-size:1.8rem;color:${left ? '#C0392B' : '#1F8A4C'}">${left}</b> / ${VOTE_PTS}점 ${left ? '' : '✅'}</p>
+     ${groups(room).filter(g => g !== me.g).map(g => `<div class="row" style="flex-wrap:nowrap;justify-content:space-between;border-bottom:1px solid #e3eee0;padding:6px 0"><span style="flex:1"><span style="color:${gcolor(g)}">●</span> <b>${esc(tname(room, g))}</b><br><small class="muted">${esc(doc(room, g).plan?.name || '')}</small></span>
+       <button class="ghost small" onclick="givePt(${g},-1)">−</button><b class="num" style="width:2em;text-align:center;font-size:1.4rem">${mv[g] || 0}</b><button class="small" ${left ? '' : 'disabled'} onclick="givePt(${g},1)">＋</button></div>`).join('')}` : `<p class="muted">${used ? '투표했어요! ⭐ ' + groups(room).filter(g => mv[g]).map(g => esc(tname(room, g)) + ' ' + mv[g] + '점').join(', ') : '선생님이 투표를 열면 점수를 줄 수 있어요.'}</p>`}</div>`; };
 
+function myVote() { const v = room.votes?.[me.sid]; return v && typeof v === 'object' ? { ...v } : {}; }
+function givePt(g, d) { if (g === me.g || !room.state?.voteOpen) return; const v = myVote(), used = Object.values(v).reduce((a, b) => a + b, 0); const n = (v[g] || 0) + d; if (n < 0 || (d > 0 && used >= VOTE_PTS)) return; v[g] = n || null; DB.set(P('votes/' + me.sid), Object.keys(v).some(k => v[k]) ? v : null); }
+SV.finish = () => `<div class="card" style="background:#FFFBEA"><h2>① 📝 만족도 조사</h2><p>주소창에 <b style="font-size:1.2rem">${SURVEY_SHORT}</b> 를 치거나 아래 버튼을 눌러요.</p><a class="btn sun" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="${SURVEY_URL}" target="_blank" rel="noopener">📝 만족도 조사 하러 가기</a></div>
+ <div class="card"><h2>② 🎯 카훗 퀴즈</h2><p>선생님 화면의 <b>PIN 번호</b>를 넣어요.</p><a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="${KAHOOT_URL}" target="_blank" rel="noopener">🎯 카훗 들어가기 (kahoot.it)</a></div>
+ <div class="card"><h2>③ 🎨 캔바</h2><a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:30px;margin-bottom:8px" href="${CANVA_INVITE}" target="_blank" rel="noopener">🎟 캔바 초대 링크로 참여하기</a><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="https://www.canva.com/" target="_blank" rel="noopener">🎨 캔바 열기</a></div>`;
 SV.award = () => { const aw = room.state?.awards || {}, vc = voteCount(room), best = groups(room).slice().sort((a, b) => vc[b] - vc[a]);
-  return `<div class="card" style="text-align:center;background:#FFFBEA"><h2>🏅 시상</h2>${vc[best[0]] ? `<p style="font-size:1.3rem">⭐ 친구들이 뽑은 최고: <b>${esc(tname(room, best[0]))}</b> (${vc[best[0]]}표)</p>` : ''}
+  return `<div class="card" style="text-align:center;background:#FFFBEA"><h2>🏅 시상</h2>${vc[best[0]] ? `<p style="font-size:1.3rem">⭐ 친구들이 뽑은 최고: <b>${esc(tname(room, best[0]))}</b> (${vc[best[0]]}점)</p>` : ''}
    ${S_AWARDS.map(([e, n], i) => aw[i] ? `<p style="font-size:1.15rem">${e} ${n}: <b>${esc(tname(room, aw[i]))}</b>${aw[i] === me.g ? ' 🎉 우리 팀!' : ''}</p>` : '').join('')}</div>
    <div class="card"><h3>오늘 배운 것</h3><p>SDGs 목표를 골라 <b>우리 주변 문제</b>를 찾고, <b>네오봇</b>으로 해결 방법을 만들고, <b>포스터</b>와 <b>발표</b>로 알렸어요. 수고했어요! 👏</p></div>`; };
 

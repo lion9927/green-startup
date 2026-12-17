@@ -68,4 +68,6 @@ async function sHash(c, pin) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sdgs:' + c + ':' + pin));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-function voteCount(room) { const v = {}; groups(room).forEach(g => (v[g] = 0)); vals(room?.votes).forEach(g => v[g] != null && v[g]++); return v; }
+const VOTE_PTS = 5;
+function voteCount(room) { const v = {}; groups(room).forEach(g => (v[g] = 0)); vals(room?.votes).forEach(x => { if (typeof x === 'number') { if (v[x] != null) v[x]++; } else ents(x).forEach(([g, p]) => { if (v[g] != null) v[g] += Number(p) || 0; }); }); return v; }
+const SURVEY_URL = 'https://form.jotform.com/261582416342051', SURVEY_SHORT = '숏.한국/송송송/만족도', KAHOOT_URL = 'https://kahoot.it/';
