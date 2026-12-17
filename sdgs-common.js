@@ -40,9 +40,9 @@ function sScript(room, g, fb) {
   const who = k => sRole(room, g, k) || sRole(room, g, 'leader') || fb || '팀장';
   const acts = sActs(d);
   return [
-    ['leader', `안녕하세요! 저희는 ${tname(room, g)}이에요. 저희는 SDGs ${s ? s.n + '번 ‘' + s.t + '’' : '○번'} 목표를 골랐어요.`],
+    ['leader', `안녕하세요! 저희는 ${josa(tname(room, g), '이에요/예요')}. 저희는 SDGs ${s ? s.n + '번 ‘' + s.t + '’' : '○번'} 목표를 골랐어요.`],
     ['leader', `우리 주변에는 ‘${t.problem || '○○'}’ 문제가 있어요.`],
-    ['coder', `그래서 네오봇으로 ‘${p.name || '○○ 로봇'}’을 만들었어요. ${p.how || (acts.length ? acts.join(', ') + '을 해요.' : '○○하게 움직여요.')}`],
+    ['coder', `그래서 네오봇으로 ${p.name ? josa(p.name, '을/를') : '○○ 로봇을'} 만들었어요. ${p.how || (acts.length ? '네오봇이 ' + acts.join(', ') + ' 기능으로 문제를 해결해요.' : '○○하게 움직여요.')}`],
     ['maker', `지금 직접 보여 드릴게요! (네오봇 시연)`],
     ['designer', `이 로봇이 있으면 ${p.effect || '우리 주변이 더 좋아져요'}. 포스터도 봐 주세요. 감사합니다!`]
   ].map(([k, line]) => ({ who: who(k), role: S_ROLES.find(r => r.k === k), t: line }));
@@ -58,7 +58,7 @@ function posterText(room, g) {
   return `[SDGs ${s ? s.n + '번 ' + s.t : '○번'}]
 ${p.name || '(발명품 이름)'}
 문제: ${t.problem || '(우리 주변 문제)'}
-해결: 네오봇이 ${p.how || sActs(d).join(', ') || '(하는 일)'}
+해결: ${p.how || (sActs(d).length ? '네오봇이 ' + sActs(d).join(', ') + ' 기능으로 해결해요' : '(네오봇이 하는 일)')}
 효과: ${p.effect || '(좋아지는 점)'}
 ${tname(room, g)} · ${S_ROLES.map(r => r.n + ' ' + (sRole(room, g, r.k) || '-')).join(' / ')}`;
 }
