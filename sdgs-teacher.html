@@ -10,7 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js?v=24"></script>
 <script src="common.js?v=24"></script>
-<script src="sdgs-common.js?v=2"></script>
+<script src="sdgs-common.js?v=3"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -31,7 +31,7 @@ function lobby() {
   <div class="top"><span class="title">🌍 SDGs 네오봇 발명대회</span><span>선생님 화면</span></div>
   <div class="wrap" style="max-width:900px">
     <div class="card"><h2>새 반 만들기</h2>
-      <label>반 이름 (예: 마지초 6학년 3반)</label><input id="newTitle" placeholder="6학년 3반">
+      <label>반 이름</label><input id="newTitle" placeholder="반 이름">
       <label>팀 수 (4명이 한 팀)</label><select id="newGroups">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${n === 5 ? 'selected' : ''}>${n}팀</option>`).join('')}</select>
       <label>🔒 선생님 비밀번호 (숫자 4자리)</label><input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="●●●●">
       <div class="row" style="margin-top:12px"><button class="sun" onclick="createRoom()">＋ 반 만들기</button></div></div>
@@ -135,10 +135,11 @@ VIEWS.plan = () => teamGrid(g => { const d = doc(room, g), p = d.plan || {}; ret
   <p style="margin:8px 0 4px;font-size:1.2rem"><b>🤖 ${esc(p.name || '발명품 이름 없음')}</b></p>
   <p style="margin:4px 0">⚙️ ${esc(sActs(d).join(', ') || '-')}</p><p style="margin:4px 0">🔧 ${esc(p.how || '-')}</p><p style="margin:4px 0">✨ ${esc(p.effect || '-')}</p>
   <details><summary><b>🎤 1분 발표 대본</b></summary>${sScriptHTML(room, g, tname(room, g))}</details>`; });
-VIEWS.poster = () => `<div class="card"><h2 style="margin:0">🎨 캔바 포스터</h2><div class="muted">디자이너가 캔바에서 만든 포스터를 다운로드하거나 캡처해서 올리면 여기에 보여요. 누르면 크게 보여요.</div></div>
+VIEWS.poster = () => `<div class="card"><h2 style="margin:0">🎨 캔바 포스터</h2><div class="row" style="margin:8px 0"><a class="btn sun" style="text-decoration:none" href="${CANVA_INVITE}" target="_blank" rel="noopener">🎟 캔바 초대 링크 열기</a><button class="ghost" onclick="inviteQR()">📱 초대 링크 QR 크게 보기</button></div><div class="muted">디자이너가 캔바에서 만든 포스터를 다운로드하거나 캡처해서 올리면 여기에 보여요. 누르면 크게 보여요.</div></div>
   ${teamGrid(g => { const im = imgs[g] || {}, ck = doc(room, g).poster?.chk || {}, n = S_POSTER.filter((_, i) => ck[i]).length;
     return `${im.poster ? `<img src="${im.poster}" style="width:100%;border-radius:12px;cursor:zoom-in" onclick="zoomPoster(${g})">` : '<div class="muted" style="text-align:center;padding:40px 0;background:#f4f6f3;border-radius:12px">🖼 포스터 아직 없음</div>'}
     <p class="muted" style="margin:6px 0 0">체크리스트 ${n}/${S_POSTER.length}</p>`; })}`;
+function inviteQR() { modal(`<h2>🎟 우리 반 캔바에 참여해요</h2><div id="invqr" style="display:flex;justify-content:center"></div><p class="muted" style="text-align:center">휴대폰 카메라로 찍거나, 학생 화면 🎨 캔바 포스터에서 초대 링크 버튼을 눌러요.</p>`, m => makeQR(m.querySelector('#invqr'), CANVA_INVITE, 360)); }
 function zoomPoster(g) { modal(`<h2>${esc(tname(room, g))} 포스터</h2><img src="${imgs[g].poster}" style="width:100%">`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '96vw'; }); }
 
 VIEWS.present = () => {

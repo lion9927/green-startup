@@ -62,6 +62,7 @@ ${p.name || '(발명품 이름)'}
 효과: ${p.effect || '(좋아지는 점)'}
 ${tname(room, g)} · ${S_ROLES.map(r => r.n + ' ' + (sRole(room, g, r.k) || '-')).join(' / ')}`;
 }
+const CANVA_INVITE = 'https://www.canva.com/brand/join?token=98TvOwMA4763J3lRRMp_AQ&brandingVariant=edu&invitationDestinationType=group';
 const sURL = code => location.href.split('?')[0].replace(/[^/]*$/, '') + `sdgs.html?room=${code}${DEMO ? '&demo=1' : ''}`;
 async function sHash(c, pin) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sdgs:' + c + ':' + pin));

@@ -11,7 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js?v=24"></script>
 <script src="common.js?v=24"></script>
-<script src="sdgs-common.js?v=2"></script>
+<script src="sdgs-common.js?v=3"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -106,7 +106,9 @@ SV.plan = () => { const d = mydoc(), s = SG(d.team?.goal), acts = d.plan?.acts |
 
 SV.poster = () => { const ck = mydoc().poster?.chk || {};
   return `<div class="card"><h2>🎨 캔바로 포스터 만들기</h2>
-   <ol style="line-height:1.8;padding-left:1.3em"><li>아래 버튼으로 <b>캔바</b>를 열어요.</li><li>검색창에 <b>포스터</b>를 쓰고 마음에 드는 템플릿을 골라요.</li><li><b>포스터에 넣을 글</b>을 복사해서 붙여 넣고, 그림·사진을 넣어요.</li><li>완성하면 <b>공유 → 다운로드(PNG)</b> 하거나 화면을 캡처해요.</li><li>맨 아래 <b>포스터 올리기</b>로 올려요.</li></ol>
+   <div style="background:#EEF4FB;border-radius:12px;padding:10px;margin-bottom:10px"><b>① 처음 한 번만: 우리 반 캔바에 들어가기</b><p style="margin:4px 0;font-size:.9rem">아래 초대 링크를 눌러 우리 반 캔바 팀에 참여해요. 이미 들어갔으면 건너뛰어요.</p>
+   <a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="${CANVA_INVITE}" target="_blank" rel="noopener">🎟 캔바 초대 링크로 참여하기</a></div>
+   <b>② 포스터 만들기</b><ol style="line-height:1.8;padding-left:1.3em"><li>아래 버튼으로 <b>캔바</b>를 열어요.</li><li>검색창에 <b>포스터</b>를 쓰고 마음에 드는 템플릿을 골라요.</li><li><b>포스터에 넣을 글</b>을 복사해서 붙여 넣고, 그림·사진을 넣어요.</li><li>완성하면 <b>공유 → 다운로드(PNG)</b> 하거나 화면을 캡처해요.</li><li>맨 아래 <b>포스터 올리기</b>로 올려요.</li></ol>
    <a class="btn sun" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="https://www.canva.com/" target="_blank" rel="noopener">🎨 캔바 열기</a></div>
    <div class="card"><h3 style="margin-top:0">📝 포스터에 넣을 글</h3><textarea readonly style="min-height:150px;font-size:.9rem">${esc(posterText(room, me.g))}</textarea><button class="lime" style="width:100%" onclick="copyText(posterText(room, me.g))">📋 글 복사하기</button></div>
    <div class="card"><h3 style="margin-top:0">✅ 포스터 체크리스트</h3>${S_POSTER.map((c, i) => `<label style="font-weight:400"><input type="checkbox" style="width:auto;min-height:auto" ${ck[i] ? 'checked' : ''} onchange="DB.set(P('docs/${me.g}/poster/chk/${i}'),this.checked||null)"> ${c}</label>`).join('')}</div>
