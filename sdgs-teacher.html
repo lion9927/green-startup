@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E3B2E">
+<title>SDGs 네오봇 발명대회 · 선생님</title>
+<script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});</script>
+<link rel="stylesheet" href="style.css?v=24">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js?v=24"></script>
+<script src="common.js?v=24"></script>
+<script src="sdgs-common.js?v=1"></script>
+</head>
+<body class="teacher">
+<div id="app"></div>
+<script>
+let code = PARAMS.get('room'), room = null, imgs = {}, view = 'connect', unsubs = [];
+const P = (p = '') => 'rooms/' + code + (p ? '/' + p : '');
+const st = () => room?.state || {};
+const setState = o => DB.update(P('state'), o);
+const S_TABS = [
+  { k: 'connect', n: '📶 접속' }, { k: 'goal', n: '🌍 SDGs 고르기' }, { k: 'role', n: '👥 역할 나누기' },
+  { k: 'plan', n: '🤖 네오봇 발명' }, { k: 'poster', n: '🎨 캔바 포스터' }, { k: 'present', n: '🎤 발표·투표' }, { k: 'award', n: '🏅 시상' }
+];
+const VIEWS = {};
+
+/* ---------- 반 목록 ---------- */
+function lobby() {
+  document.getElementById('app').innerHTML = `
+  <div class="top"><span class="title">🌍 SDGs 네오봇 발명대회</span><span>선생님 화면</span></div>
+  <div class="wrap" style="max-width:900px">
+    <div class="card"><h2>새 반 만들기</h2>
+      <label>반 이름 (예: 마지초 6학년 3반)</label><input id="newTitle" placeholder="6학년 3반">
+      <label>팀 수 (4명이 한 팀)</label><select id="newGroups">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${n === 5 ? 'selected' : ''}>${n}팀</option>`).join('')}</select>
+      <label>🔒 선생님 비밀번호 (숫자 4자리)</label><input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="●●●●">
+      <div class="row" style="margin-top:12px"><button class="sun" onclick="createRoom()">＋ 반 만들기</button></div></div>
+    <div class="card"><h2>내 반 목록 (SDGs 반만 보여요)</h2><div id="roomList" class="muted">불러오는 중…</div></div>
+  </div>`;
+  unsubs.push(DB.listRooms(rs => {
+    const el = document.getElementById('roomList'); if (!el) return;
+    const list = ents(rs).filter(([, r]) => r.kind === 'sdgs').sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    el.innerHTML = list.length ? list.map(([c, r]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #e1eedb;padding:8px 0">
+      <span><b class="num" style="font-size:1.6rem">${c}</b> ${esc(r.title || '')} <span class="muted">${new Date(r.createdAt || 0).toLocaleDateString('ko-KR')} · ${gc(r)}팀</span></span>
+      <span class="row"><button onclick="openRoom('${c}')">열기</button><button class="ghost small" onclick="deleteRoom('${c}')">삭제</button></span></div>`).join('') : '아직 만든 반이 없어요.';
+  }));
+}
+async function createRoom() {
+  const title = document.getElementById('newTitle').value.trim() || '우리 반';
+  const groupCount = Number(document.getElementById('newGroups').value) || 5;
+  const pin = document.getElementById('newPin').value.trim();
+  if (!/^\d{4}$/.test(pin)) return toast('선생님 비밀번호를 숫자 4자리로 정해 주세요.');
+  let c;
+  for (let i = 0; i < 30; i++) { c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await DB.get('rooms/' + c))) break; c = null; }
+  if (!c) return toast('방 번호를 만들지 못했어요. 다시 눌러 주세요.');
+  const h = await sHash(c, pin);
+  await DB.set('rooms/' + c, { app: APP, kind: 'sdgs', title, createdAt: now(), state: { tab: 'connect', groupCount }, pinHash: h });
+  localStorage.setItem('sdgs_t_' + c, h);
+  openRoom(c);
+}
+async function deleteRoom(c) {
+  const r = await DB.get('rooms/' + c);
+  if (r?.pinHash && localStorage.getItem('sdgs_t_' + c) !== r.pinHash) {
+    const p = prompt(`${c}번 반의 선생님 비밀번호를 넣어 주세요.`); if (p == null) return;
+    if (await sHash(c, p.trim()) !== r.pinHash) return toast('비밀번호가 달라요.');
+  }
+  if (!confirm(`${c}번 반을 지울까요? 되돌릴 수 없어요.`)) return;
+  await DB.remove('rooms/' + c); await DB.remove('greenImgs/' + c);
+}
+function openRoom(c) {
+  unsubs.forEach(u => u()); unsubs = [];
+  code = c; history.replaceState(null, '', `?room=${c}${DEMO ? '&demo=1' : ''}`);
+  unsubs.push(DB.on(P(), r => {
+    if (!r) { toast('반을 찾을 수 없어요.'); code = null; history.replaceState(null, '', location.pathname + (DEMO ? '?demo=1' : '')); room = null; lobby(); return; }
+    room = r; if (!view || !S_TABS.find(t => t.k === view)) view = r.state?.tab || 'connect';
+    safeRender(render);
+  }));
+  unsubs.push(DB.on('greenImgs/' + c, v => { imgs = v || {}; safeRender(render); }));
+}
+const unlocked = () => !room?.pinHash || localStorage.getItem('sdgs_t_' + code) === room.pinHash;
+function pinGate() {
+  document.getElementById('app').innerHTML = `<div class="top"><span class="title">🌍 SDGs 네오봇 발명대회</span></div><div class="wrap" style="max-width:480px"><div class="card"><h2>🔒 방 ${code} 선생님 비밀번호</h2><input id="pin" type="password" inputmode="numeric" maxlength="4" onkeydown="event.key==='Enter'&&tryPin()"><button class="sun" style="width:100%;margin-top:10px" onclick="tryPin()">열기</button><button class="ghost" style="width:100%;margin-top:8px" onclick="location.href='sdgs-teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button></div></div>`;
+}
+async function tryPin() { const h = await sHash(code, document.getElementById('pin').value.trim()); if (h !== room.pinHash) return toast('비밀번호가 달라요.'); localStorage.setItem('sdgs_t_' + code, h); render(); }
+function lock() { localStorage.removeItem('sdgs_t_' + code); render(); }
+
+/* ---------- 화면 ---------- */
+function go(k) { view = k; setState({ tab: k }); render(); }
+function setTimer(dur, label) { setState({ timer: { dur, remain: dur, end: now() + dur * 1000, label } }); }
+function pauseTimer() { const t = st().timer; if (!t) return; if (t.end) setState({ timer: { ...t, remain: timerLeft(t), end: null } }); else setState({ timer: { ...t, end: now() + timerLeft(t) * 1000 } }); }
+function render() {
+  if (!room) return;
+  if (!unlocked()) { if (!document.getElementById('pin')) pinGate(); return; }
+  const s = st(), t = s.timer;
+  document.getElementById('app').innerHTML = `
+  <div class="top"><span class="title">🌍 SDGs 네오봇 발명대회</span><span>${esc(room.title || '')}</span>
+    <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
+    <span style="margin-left:auto" class="row">⏱ ${[[60, '1분'], [180, '3분'], [300, '5분'], [600, '10분']].map(([d, l]) => `<button class="ghost small" onclick="setTimer(${d},'${l}')">${l}</button>`).join('')}<button class="ghost small" onclick="pauseTimer()">⏯</button><button class="ghost small" onclick="setState({timer:null})">⏹</button>
+    <select onchange="setState({groupCount:Number(this.value)})" title="팀 수">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${gc(room) === n ? 'selected' : ''}>${n}팀</option>`).join('')}</select>
+    <button class="ghost small" onclick="lock()">🔒 잠그기</button><button class="ghost small" onclick="location.href='sdgs-teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button></span></div>
+  <div class="tabs">${S_TABS.map(x => `<button class="${view === x.k ? 'on' : ''} ${s.tab === x.k ? 'live' : ''}" onclick="go('${x.k}')">${x.n}<span class="stu">학생</span></button>`).join('')}</div>
+  <div class="wrap" id="main">${t ? `<div style="max-width:420px;margin:0 auto 10px">${timerHTML(t, true)}</div>` : ''}${(VIEWS[view] || VIEWS.connect)()}</div>`;
+  tickTimers(t);
+  if (view === 'connect') { const q = document.getElementById('qr'); q && makeQR(q, sURL(code), 220); }
+}
+window.render = render;
+setInterval(() => room && tickTimers(st().timer), 250);
+const teamCard = (g, inner) => `<div class="card" style="margin:0;border-top:8px solid ${gcolor(g)}"><h3 style="margin:0 0 6px"><span style="color:${gcolor(g)}">●</span> ${esc(tname(room, g))}</h3>${inner}</div>`;
+const teamGrid = fn => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start">${groups(room).map(g => teamCard(g, fn(g))).join('')}</div>`;
+const members = g => vals(room.students).filter(x => x.g === g).map(x => x.nick);
+
+VIEWS.connect = () => `<div class="grid" style="grid-template-columns:1fr 1.3fr">
+  <div class="card" style="text-align:center"><h2>📱 학생 접속</h2><div id="qr" class="qr" style="display:inline-block"></div>
+   <p style="font-size:1.1rem;word-break:break-all">${esc(sURL(code))}</p><p class="num" style="font-size:3rem;margin:0">방 ${code}</p>
+   <p class="muted">${vals(room.students).length}명 들어왔어요</p></div>
+  <div class="card"><h2>⏰ 오늘 수업 흐름 (40분)</h2>
+   <ol style="font-size:1.15rem;line-height:1.9">
+    <li><b>5분</b> 🌍 SDGs 17가지 알아보고 우리 팀 목표 고르기</li>
+    <li><b>3분</b> 👥 4명 역할 나누기 (팀장 · 코더 · 디자이너 · 메이커)</li>
+    <li><b>15분</b> 🤖 네오봇 코딩·꾸미기 + 🎨 캔바 포스터 <span class="muted">(역할별로 동시에!)</span></li>
+    <li><b>12분</b> 🎤 팀별 1분 발표 + 시연, ⭐ 친구 투표</li>
+    <li><b>5분</b> 🏅 시상과 정리</li></ol>
+   <h3>팀별 접속</h3>${groups(room).map(g => `<div><span style="color:${gcolor(g)}">●</span> <b>${esc(tname(room, g))}</b> ${members(g).length}명 <span class="muted">${esc(members(g).join(', '))}</span></div>`).join('')}</div></div>`;
+
+VIEWS.goal = () => {
+  const used = {}; groups(room).forEach(g => { const n = doc(room, g).team?.goal; if (n) (used[n] = used[n] || []).push(g); });
+  return `<div class="card"><h2 style="margin:0">🌍 SDGs 17가지 · 팀이 고른 목표</h2><div class="muted">학생은 휴대폰에서 목표를 누르고 ‘우리 팀 목표로 정하기’를 눌러요.</div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">${SDGS.map(s => `<div style="background:${s.c};color:#fff;border-radius:14px;padding:10px;min-height:96px;${used[s.n] ? 'outline:5px solid #FFC93C' : 'opacity:.92'}">
+    <div class="num" style="font-size:1.7rem">${s.n} ${s.e}</div><b>${s.t}</b><div style="font-size:.85rem;margin-top:4px">${(used[s.n] || []).map(g => '🚩 ' + esc(tname(room, g))).join('<br>')}</div></div>`).join('')}</div>
+  <div style="margin-top:14px">${teamGrid(g => { const t = doc(room, g).team || {}; return `${goalBadge(t.goal)}<p style="margin:8px 0 0"><b>우리 주변 문제</b><br>${esc(t.problem || '-')}</p>`; })}</div>`;
+};
+VIEWS.role = () => `<div class="card"><h2 style="margin:0">👥 4명 역할 나누기</h2><div class="row" style="margin-top:8px">${S_ROLES.map(r => `<div style="background:${r.bg};border-radius:12px;padding:8px 12px;flex:1;min-width:200px"><b style="font-size:1.15rem">${r.i} ${r.n}</b><br><span style="font-size:.95rem">${r.d}</span></div>`).join('')}</div></div>
+  ${teamGrid(g => sRolesHTML(room, g))}`;
+VIEWS.plan = () => teamGrid(g => { const d = doc(room, g), p = d.plan || {}; return `${goalBadge(d.team?.goal)}
+  <p style="margin:8px 0 4px;font-size:1.2rem"><b>🤖 ${esc(p.name || '발명품 이름 없음')}</b></p>
+  <p style="margin:4px 0">⚙️ ${esc(sActs(d).join(', ') || '-')}</p><p style="margin:4px 0">🔧 ${esc(p.how || '-')}</p><p style="margin:4px 0">✨ ${esc(p.effect || '-')}</p>
+  <details><summary><b>🎤 1분 발표 대본</b></summary>${sScriptHTML(room, g, tname(room, g))}</details>`; });
+VIEWS.poster = () => `<div class="card"><h2 style="margin:0">🎨 캔바 포스터</h2><div class="muted">디자이너가 캔바에서 만든 포스터를 다운로드하거나 캡처해서 올리면 여기에 보여요. 누르면 크게 보여요.</div></div>
+  ${teamGrid(g => { const im = imgs[g] || {}, ck = doc(room, g).poster?.chk || {}, n = S_POSTER.filter((_, i) => ck[i]).length;
+    return `${im.poster ? `<img src="${im.poster}" style="width:100%;border-radius:12px;cursor:zoom-in" onclick="zoomPoster(${g})">` : '<div class="muted" style="text-align:center;padding:40px 0;background:#f4f6f3;border-radius:12px">🖼 포스터 아직 없음</div>'}
+    <p class="muted" style="margin:6px 0 0">체크리스트 ${n}/${S_POSTER.length}</p>`; })}`;
+function zoomPoster(g) { modal(`<h2>${esc(tname(room, g))} 포스터</h2><img src="${imgs[g].poster}" style="width:100%">`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '96vw'; }); }
+
+VIEWS.present = () => {
+  const s = st(), pr = s.pitch || {}, order = pr.order || [], cur = order[pr.cur ?? -1], vc = voteCount(room), nv = Object.keys(room.votes || {}).length;
+  const max = Math.max(1, ...Object.values(vc));
+  return `<div class="card row" style="justify-content:space-between"><h2 style="margin:0">🎤 발표·투표</h2>
+   <span class="row"><button class="lime" onclick="drawOrder()">🎲 발표 순서 뽑기</button><button class="ghost" onclick="movePitch(-1)">◀ 이전</button><button onclick="movePitch(1)">다음 팀 ▶</button><button class="sun" onclick="setTimer(60,'1분 발표')">⏱ 1분 발표</button>
+   <button class="${s.voteOpen ? 'danger' : 'sun'}" onclick="setState({voteOpen:${!s.voteOpen}})">${s.voteOpen ? '⛔ 투표 마감' : '⭐ 투표 열기'}</button><button class="ghost" onclick="setState({voteShow:${!s.voteShow}})">${s.voteShow ? '결과 숨기기' : '📊 결과 공개'}</button></span></div>
+   <div class="card row">${order.map((g, i) => `<span class="chip ${i === pr.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i}}})">${i + 1}. ${esc(tname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
+   ${cur ? (() => { const im = imgs[cur] || {}, d = doc(room, cur); return `<div class="grid" style="grid-template-columns:1fr 1.2fr;align-items:start">
+     <div class="card">${im.poster ? `<img src="${im.poster}" style="width:100%;border-radius:12px;cursor:zoom-in" onclick="zoomPoster(${cur})">` : '<p class="muted">포스터 없음</p>'}</div>
+     <div class="card" style="border-top:10px solid ${gcolor(cur)}"><h2 style="font-size:2.2rem;margin:0 0 8px">${esc(tname(room, cur))}</h2>${goalBadge(d.team?.goal, true)}
+      <p style="font-size:1.5rem;margin:12px 0">🤖 <b>${esc(d.plan?.name || '')}</b></p>${sRolesHTML(room, cur, true)}<h3>🎤 1분 발표 대본</h3>${sScriptHTML(room, cur, tname(room, cur), true)}</div></div>`; })() : ''}
+   <div class="card"><h3 style="margin-top:0">⭐ 친구 투표 · ${nv}/${vals(room.students).length}명 ${s.voteOpen ? '<span class="ok">투표 중</span>' : ''}</h3>
+    ${s.voteShow ? groups(room).map(g => `<div class="row" style="flex-wrap:nowrap;margin:6px 0"><span style="width:9em"><span style="color:${gcolor(g)}">●</span> ${esc(tname(room, g))}</span><div style="flex:1;height:26px;background:#e9f1e6;border-radius:13px;overflow:hidden"><i style="display:block;height:100%;width:${vc[g] / max * 100}%;background:${gcolor(g)}"></i></div><b style="width:3em;text-align:right">${vc[g]}표</b></div>`).join('') : '<p class="muted">‘결과 공개’를 누르면 팀별 표가 보여요. (자기 팀에는 투표할 수 없어요)</p>'}</div>`;
+};
+function drawOrder() { const o = groups(room).sort(() => Math.random() - 0.5); setState({ pitch: { order: o, cur: 0 } }); }
+function movePitch(d) { const p = st().pitch; if (!p?.order) return toast('발표 순서를 먼저 뽑아 주세요.'); setState({ pitch: { ...p, cur: Math.max(0, Math.min(p.order.length - 1, (p.cur || 0) + d)) } }); }
+
+VIEWS.award = () => {
+  const s = st(), aw = s.awards || {}, vc = voteCount(room), best = groups(room).slice().sort((a, b) => vc[b] - vc[a]);
+  return `<div class="card" style="text-align:center;background:#FFFBEA"><h2>⭐ 친구들이 뽑은 최고의 발명</h2>
+   ${vc[best[0]] ? `<div class="row" style="justify-content:center;gap:30px;font-size:1.5rem">${best.slice(0, 3).filter(g => vc[g]).map((g, i) => `<div>${['🥇', '🥈', '🥉'][i]}<br><b>${esc(tname(room, g))}</b><br>${esc(doc(room, g).plan?.name || '')}<br><span class="num">${vc[g]}표</span></div>`).join('')}</div>` : '<p class="muted">아직 투표가 없어요.</p>'}</div>
+   <div class="grid">${S_AWARDS.map(([e, n, d], i) => `<div class="card"><h3 style="margin:0">${e} ${n}</h3><p class="muted" style="margin:4px 0">${d}</p>
+     ${aw[i] ? `<p class="present" style="font-size:1.6rem">🎉 ${esc(tname(room, aw[i]))}</p>` : ''}
+     <div class="row">${groups(room).map(g => `<button class="small ${aw[i] === g ? 'sun' : 'ghost'}" onclick="setState({['awards/${i}']:${aw[i] === g ? 'null' : g}})">${esc(tname(room, g))}</button>`).join('')}</div></div>`).join('')}</div>`;
+};
+
+if (code) openRoom(code); else lobby();
+</script>
+</body></html>

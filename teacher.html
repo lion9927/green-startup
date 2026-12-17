@@ -35,7 +35,7 @@ function lobby() {
   </div>`;
   const u = DB.listRooms(rs => {
     const el = document.getElementById('roomList'); if (!el) return;
-    const list = ents(rs).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    const list = ents(rs).filter(([, r]) => r.kind !== 'sdgs').sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
     el.innerHTML = list.length ? list.map(([c, r]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #e1eedb;padding:8px 0">
       <span><b class="num" style="font-size:1.6rem">${c}</b> ${esc(r.title || '')} <span class="muted">${new Date(r.createdAt || 0).toLocaleDateString('ko-KR')} · ${courseOf(r)}차시 코스 · 지금 ${r.state?.session || 1}차시</span></span>
       <span class="row"><button onclick="openRoom('${c}')">열기</button><button class="ghost small" onclick="deleteRoom('${c}')">삭제</button></span></div>`).join('') : '아직 만든 반이 없어요.';

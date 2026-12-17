@@ -42,6 +42,7 @@ function start() {
   try { me = JSON.parse(localStorage.getItem(myKey())); } catch (e) { me = null; }
   unsubs.push(DB.on(P(), r => {
     if (!r) return askRoom('방이 사라졌어요. 선생님께 여쭤봐 주세요.');
+    if (r.kind === 'sdgs') { location.href = `sdgs.html?room=${code}${DEMO ? '&demo=1' : ''}`; return; }
     const tabChanged = room?.state?.tab !== r.state?.tab;
     room = r;
     if (me && !r.students?.[me.sid] && me.g <= gc(r)) DB.set(P('students/' + me.sid), { nick: me.nick, g: me.g, at: now() }); // 새로고침·초기화 뒤 다시 들어오기
