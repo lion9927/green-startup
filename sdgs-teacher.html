@@ -98,7 +98,7 @@ function render() {
     <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
     <span style="margin-left:auto" class="row">⏱ ${[[180, '3분'], [300, '5분'], [600, '10분']].map(([d, l]) => `<button class="ghost small" onclick="setTimer(${d},'${l}')">${l}</button>`).join('')}<button class="ghost small" onclick="pauseTimer()">⏯</button><button class="ghost small" onclick="setState({timer:null})">⏹</button>
     <select onchange="setState({groupCount:Number(this.value)})" title="팀 수">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${gc(room) === n ? 'selected' : ''}>${n}팀</option>`).join('')}</select>
-    <button class="ghost small" onclick="lock()">🔒 잠그기</button><button class="ghost small" onclick="location.href='sdgs-teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button></span></div>
+    <button class="sun small" onclick="showQR()">📱 접속 QR</button><button class="ghost small" onclick="lock()">🔒 잠그기</button><button class="ghost small" onclick="location.href='sdgs-teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button></span></div>
   <div class="tabs">${S_TABS.map(x => `<button class="${view === x.k ? 'on' : ''} ${s.tab === x.k ? 'live' : ''}" onclick="go('${x.k}')">${x.n}<span class="stu">학생</span></button>`).join('')}</div>
   <div class="wrap" id="main">${t ? `<div style="max-width:420px;margin:0 auto 10px">${timerHTML(t, true)}</div>` : ''}${(VIEWS[view] || VIEWS.connect)()}</div>`;
   tickTimers(t);
@@ -148,6 +148,7 @@ VIEWS.poster = () => `<div class="card"><h2 style="margin:0">🎨 캔바 포스�
     <p class="muted" style="margin:6px 0 0">체크리스트 ${n}/${S_POSTER.length}</p>`; })}`;
 function inviteQR() { modal(`<h2>🎟 우리 반 캔바에 참여해요</h2><div id="invqr" style="display:flex;justify-content:center"></div><p class="muted" style="text-align:center">휴대폰 카메라로 찍거나, 학생 화면 🎨 캔바 포스터에서 초대 링크 버튼을 눌러요.</p>`, m => makeQR(m.querySelector('#invqr'), CANVA_INVITE, 360)); }
 function sdgDetail(n) { modal(sdgDetailHTML(n) + `<div class="row" style="justify-content:space-between;margin-top:10px"><button class="ghost" ${n > 1 ? '' : 'disabled'} onclick="sdgDetail(${n - 1})">◀ 이전 목표</button><button ${n < 17 ? '' : 'disabled'} onclick="sdgDetail(${n + 1})">다음 목표 ▶</button></div>`, m => { m.querySelector('.mbox').style.maxWidth = 'min(900px,96vw)'; }); }
+function showQR() { modal(`<div style="text-align:center"><h2 style="margin:0">📱 학생 접속</h2><p class="muted" style="margin:4px 0">이 창을 띄워도 학생 화면은 그대로예요. ✕ 를 누르면 원래 화면으로 돌아가요.</p><div id="bigqr" style="display:flex;justify-content:center;margin:10px 0"></div><p class="num" style="font-size:3.4rem;margin:0">방 ${code}</p><p style="font-size:1.1rem;word-break:break-all">${esc(sURL(code))}</p></div>`, m => { m.querySelector('.mbox').style.maxWidth = 'min(760px,96vw)'; makeQR(m.querySelector('#bigqr'), sURL(code), Math.max(220, Math.min(420, innerHeight - 300))); }); }
 function zoomImg(g, k) { modal(`<h2>${esc(tname(room, g))} ${k === 'logo' ? '로봇 사진' : '포스터'}</h2><img src="${imgs[g][k]}" style="width:100%">`, m => { m.querySelector('.mbox').style.maxWidth = '96vw'; }); }
 function zoomPoster(g) { modal(`<h2>${esc(tname(room, g))} 포스터</h2><img src="${imgs[g].poster}" style="width:100%">`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '96vw'; }); }
 
