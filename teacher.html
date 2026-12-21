@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=25"></script>
-<script src="common.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="common.js?v=26"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -427,7 +427,7 @@ function expoParts(g) {
 VIEWS.expo = () => {
   const all = groups(room).map(g => ({ g, ...expoParts(g) }));
   return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🖼 모둠별 결과물 전시판</h2><div class="muted">회사 소개 · 연결도 · MakeCode 코드 · 로고 · 역할을 모둠별로 모아 보여 줘요. 카드의 <b>크게 보기</b>를 누르면 TV에 크게 떠요.</div></div>
-   <span class="chip">완성 ${all.filter(x => x.done === x.checks.length).length}/${all.length}모둠</span></div>
+   <span class="row"><a class="btn sun" style="text-decoration:none" href="${CANVA_JOIN}" target="_blank" rel="noopener">🎟 캔바 초대 링크</a><button class="ghost" onclick="canvaQR()">📱 캔바 초대 QR</button><span class="chip">완성 ${all.filter(x => x.done === x.checks.length).length}/${all.length}모둠</span></span></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start">${all.map(({ g, c, p, im, id, filled, checks, done }) => `<div class="card" style="margin:0;border-top:8px solid ${gcolor(g)}">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0"><span style="color:${gcolor(g)}">●</span> ${esc(gname(room, g))}</h3><span class="chip" style="min-height:0;padding:2px 8px;font-size:.75rem">${done}/${checks.length}</span></div>
     ${im.logo ? `<img src="${im.logo}" onclick="zoom(${g},'logo')" style="width:100%;max-height:170px;object-fit:contain;border-radius:12px;margin:8px 0;background:#f4f6f3;cursor:zoom-in">` : '<div class="muted" style="text-align:center;padding:26px 0;background:#f4f6f3;border-radius:12px;margin:8px 0">🖼 로고 아직 없음</div>'}
@@ -443,6 +443,7 @@ VIEWS.expo = () => {
     <p class="muted" style="font-size:.78rem;margin:4px 0">📜 대본 ${filled}/5칸</p>
     <button class="ghost" style="width:100%" onclick="expoBig(${g})">🔍 크게 보기</button></div>`).join('')}</div>`;
 };
+function canvaQR() { modal(`<div style="text-align:center"><h2>🎟 우리 반 캔바에 참여해요</h2><div id="cvqr" style="display:flex;justify-content:center"></div><p class="muted">휴대폰·태블릿 카메라로 찍거나, 학생 화면 🎪 박람회 준비의 초대 링크 버튼을 눌러요.</p></div>`, m => makeQR(m.querySelector('#cvqr'), CANVA_JOIN, 380)); }
 function expoCode(g) { const id = makecodeId(doc(room, g).plan?.makecode); if (!id) return; modal(`<h2>🧩 ${esc(gname(room, g))} · MakeCode 코드</h2><iframe src="${mcEmbed(id)}" style="width:100%;height:70vh;border:0;border-radius:12px;background:#fff" sandbox="allow-scripts allow-same-origin allow-popups"></iframe><div class="row"><a class="btn" style="text-decoration:none" href="${makecodeRun(id)}" target="_blank" rel="noopener">▶ 시뮬레이터로 실행</a></div>`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = 'min(1300px,96vw)'; b.style.width = '96vw'; }); }
 function expoBig(g) {
   const { c, p, im, id } = expoParts(g);

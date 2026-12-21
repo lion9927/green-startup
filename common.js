@@ -332,6 +332,7 @@ function geminiPrompt(room, g) {
 각 센서를 고른 이유를 중학생이 이해하기 쉽게 한두 문장으로 설명해 줘.`;
 }
 /* ---------- 제미나이 → MakeCode 코드 ---------- */
+const CANVA_JOIN = 'https://www.canva.com/brand/join?token=IoGjzvXg10tTdaUObcBwpA&brandingVariant=edu&invitationDestinationType=group';
 function slideEmbed(u) {
   u = String(u || '').trim(); if (!/^https?:\/\//.test(u)) return null;
   let m = u.match(/canva\.com\/design\/([^/?#]+)\/([^/?#]+)/); if (m) return `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`;
