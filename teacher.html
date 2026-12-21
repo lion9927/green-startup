@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=24"></script>
-<script src="common.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="common.js?v=25"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -436,7 +436,7 @@ VIEWS.expo = () => {
     <p style="font-size:.9rem;margin:6px 0"><b>개발 동기</b><br>${esc(c.problem || p.problem || '-')}</p>
     <p style="font-size:.9rem;margin:6px 0"><b>기대 효과</b><br>세상은 ${esc(c.world || '-')} 좋아져요</p>
     ${id ? `<button class="sun" style="width:100%" onclick="expoCode(${g})">🧩 MakeCode 코드 보기</button>` : '<div class="muted" style="font-size:.85rem;background:#FFF4D6;border-radius:10px;padding:6px 8px">⬜ MakeCode 공유 링크 없음 (기획서 4단계에 붙여 넣어요)</div>'}
-    <div style="margin-top:8px">${p.inPart || p.outPart ? wiringSVG(p) : '<div class="muted" style="font-size:.85rem;background:#f4f6f3;border-radius:10px;padding:6px 8px">⬜ 연결도 아직 없음</div>'}</div>
+    ${(doc(room, g).slides?.url || '').trim() ? `<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:6px" href="${esc(doc(room, g).slides.url)}" target="_blank" rel="noopener">📎 발표 자료 열기</a>` : ''}<div style="margin-top:8px">${p.inPart || p.outPart ? wiringSVG(p) : '<div class="muted" style="font-size:.85rem;background:#f4f6f3;border-radius:10px;padding:6px 8px">⬜ 연결도 아직 없음</div>'}</div>
     ${im.poster ? `<img src="${im.poster}" onclick="zoom(${g},'poster')" class="thumb" style="margin-top:8px;cursor:zoom-in">` : ''}
     <div style="font-size:.82rem;margin-top:8px">${ROLES.map(r => `<div><b>${r.n}</b> · ${r.r} <span style="float:right">${esc(c.roles?.[r.k] || '-')}</span></div>`).join('')}</div>
     <div style="margin-top:8px">${checks.map(([n, ok]) => `<span style="display:inline-block;font-size:.72rem;padding:1px 6px;margin:2px;border-radius:8px;background:${ok ? '#DDEFD6' : '#f1f1f1'};color:${ok ? '#1F6B3A' : '#999'}">${ok ? '✅' : '⬜'} ${n}</span>`).join('')}</div>
@@ -469,10 +469,20 @@ VIEWS.pitch = () => {
    <div class="card row">${order.map((g, i) => `<span class="chip ${i === p.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i},q:null}})">${i + 1}. ${esc(gname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
    <div class="grid" style="grid-template-columns:1fr 1fr">
     <div class="card">${cur ? `<h2 style="font-size:2rem">${esc(gname(room, cur))}</h2>${im.logo ? `<img src="${im.logo}" style="max-height:220px;max-width:100%">` : ''}
-      ${rolesHTML(doc(room, cur).company || {})}${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}${codeBtn(cur)}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
-    <div>${timerHTML(st().timer || { dur: 60, remain: 60, label: '1분 피칭' }, true)}${timerCtl([[60, '1분 피칭']])}
+      ${rolesHTML(doc(room, cur).company || {})}${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}${slideBtn(cur)}${codeBtn(cur)}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
+    <div>${timerHTML(st().timer || { dur: 60, remain: 60, label: '1분 피칭' }, true)}${timerCtl([[60, '1분'], [180, '3분'], [300, '5분'], [420, '7분']].map(([d, l]) => [d, l + ' 피칭']))}
       ${p.q ? `<div class="card" style="margin-top:14px;background:#FFFBEA"><h3>🎲 ${p.dice}번 투자자 질문</h3><p class="present" style="font-size:1.8rem">${esc(p.q)}</p></div>` : ''}</div></div>`;
 };
+function slideBtn(g) {
+  const u = (doc(room, g).slides?.url || '').trim();
+  if (!u) return '<p class="muted">📎 발표 자료(PPT·캔바) 링크 없음</p>';
+  if (!/^https?:\/\//.test(u)) return `<p class="bad">📎 링크가 이상해요: ${esc(u)}</p>`;
+  return `<div class="row" style="margin:8px 0">${slideEmbed(u) ? `<button class="sun" onclick="showSlides(${g})">📺 발표 자료 크게 보기 (${slideKind(u)})</button>` : ''}<a class="btn ${slideEmbed(u) ? 'ghost' : 'sun'}" style="text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">📎 발표 자료 새 탭에서 열기</a></div>`;
+}
+function showSlides(g) {
+  const u = doc(room, g).slides?.url, e = slideEmbed(u); if (!e) return window.open(u, '_blank');
+  modal(`<h2 style="margin:0 0 8px">📎 ${esc(gname(room, g))} 발표 자료</h2><iframe src="${e}" style="width:100%;height:78vh;border:0;border-radius:12px;background:#fff" allowfullscreen allow="fullscreen"></iframe><div class="row"><a class="btn ghost" style="text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">새 탭에서 열기</a></div>`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '97vw'; b.style.width = '97vw'; });
+}
 function codeBtn(g) {
   const p = doc(room, g).plan || {}, id = makecodeId(p.makecode);
   if (!p.makecode) return '<p class="muted">🧩 MakeCode 링크 아직 없음</p>';

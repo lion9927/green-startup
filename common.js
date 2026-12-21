@@ -332,6 +332,13 @@ function geminiPrompt(room, g) {
 각 센서를 고른 이유를 중학생이 이해하기 쉽게 한두 문장으로 설명해 줘.`;
 }
 /* ---------- 제미나이 → MakeCode 코드 ---------- */
+function slideEmbed(u) {
+  u = String(u || '').trim(); if (!/^https?:\/\//.test(u)) return null;
+  let m = u.match(/canva\.com\/design\/([^/?#]+)\/([^/?#]+)/); if (m) return `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`;
+  m = u.match(/docs\.google\.com\/presentation\/d\/([^/?#]+)/); if (m) return `https://docs.google.com/presentation/d/${m[1]}/embed?start=false&loop=false`;
+  return null;
+}
+const slideKind = u => /canva\.com/.test(u) ? '캔바' : /docs\.google\.com\/presentation/.test(u) ? '구글 슬라이드' : /(onedrive|sharepoint|1drv)/.test(u) ? 'PPT(원드라이브)' : /drive\.google\.com/.test(u) ? '구글 드라이브' : '링크';
 const MAKECODE = 'https://makecode.microbit.org/';
 function makecodeId(url) {
   const m = String(url || '').trim().match(/makecode\.microbit\.org\/(?:#pub:|---run\?id=)?(_[A-Za-z0-9]{10,}|S\d{5}-\d{5}-\d{5}-\d{5})/);

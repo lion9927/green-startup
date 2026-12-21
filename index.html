@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=24"></script>
-<script src="common.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="common.js?v=25"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -311,8 +311,8 @@ const imgForm = () => `<label>🎨 로고 (캔바에서 만든 사진)</label>${
   <label>🖼 포스터</label>${myImgs.poster ? `<img class="thumb" src="${myImgs.poster}">` : ''}<input type="file" accept="image/*" onchange="upImg(this,'poster',1400)">
   <div class="card" style="background:#f6fbf3;margin-top:10px"><b>✅ 포스터 점검표</b>${POSTER_CHECK.map((c, i) => `<label style="font-weight:400"><input type="checkbox" style="width:auto;min-height:auto" ${D('check.' + i) ? 'checked' : ''} onchange="DB.set(P('docs/${me.g}/check/${i}'),this.checked||null)"> ${c}</label>`).join('')}</div>`;
 SV.expo = () => courseOf(room) === 4
-  ? `<div class="card"><h2>🎪 1분 피칭 대본</h2><p class="muted">오늘은 대본만 써도 돼요. 로고·포스터는 선택이에요.</p>${scriptForm()}${savedNote}</div><details class="card"><summary><b>🖼 로고·포스터 올리기 (선택)</b></summary>${imgForm()}</details>`
-  : `<div class="card"><h2>🎪 1분 피칭 대본</h2>${scriptForm()}${savedNote}</div><div class="card"><h2>🖼 로고·포스터 올리기</h2>${imgForm()}</div>`;
+  ? `<div class="card"><h2>🎪 1분 피칭 대본</h2><p class="muted">오늘은 대본만 써도 돼요. 로고·포스터는 선택이에요.</p>${scriptForm()}${savedNote}</div><div class="card"><h2>📎 발표 자료 (PPT · 캔바) 링크</h2><p class="muted" style="font-size:.9rem">발표 자료를 만들었으면 <b>공유 링크</b>를 붙여 넣어요. 피칭 때 TV에 크게 나와요.<br>• 캔바: 오른쪽 위 <b>공유 → 보기 전용 링크 복사</b><br>• 구글 슬라이드: <b>공유 → 링크가 있는 모든 사용자</b>로 바꾸고 링크 복사<br>• PPT 파일: 원드라이브나 구글 드라이브에 올리고 공유 링크 복사</p>${fieldIn('slides.url', '🔗 발표 자료 링크', 'https://www.canva.com/design/…')}${(mydoc().slides?.url || '').trim() ? (/^https?:\/\//.test(mydoc().slides.url.trim()) ? `<p class="ok">✅ 저장됐어요 (${slideKind(mydoc().slides.url)})</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:28px" href="${esc(mydoc().slides.url)}" target="_blank" rel="noopener">열어서 확인하기</a>` : '<p class="bad">링크는 https:// 로 시작해야 해요.</p>') : ''}</div><details class="card"><summary><b>🖼 로고·포스터 올리기 (선택)</b></summary>${imgForm()}</details>`
+  : `<div class="card"><h2>🎪 1분 피칭 대본</h2>${scriptForm()}${savedNote}</div><div class="card"><h2>📎 발표 자료 (PPT · 캔바) 링크</h2><p class="muted" style="font-size:.9rem">발표 자료를 만들었으면 <b>공유 링크</b>를 붙여 넣어요. 피칭 때 TV에 크게 나와요.<br>• 캔바: 오른쪽 위 <b>공유 → 보기 전용 링크 복사</b><br>• 구글 슬라이드: <b>공유 → 링크가 있는 모든 사용자</b>로 바꾸고 링크 복사<br>• PPT 파일: 원드라이브나 구글 드라이브에 올리고 공유 링크 복사</p>${fieldIn('slides.url', '🔗 발표 자료 링크', 'https://www.canva.com/design/…')}${(mydoc().slides?.url || '').trim() ? (/^https?:\/\//.test(mydoc().slides.url.trim()) ? `<p class="ok">✅ 저장됐어요 (${slideKind(mydoc().slides.url)})</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:28px" href="${esc(mydoc().slides.url)}" target="_blank" rel="noopener">열어서 확인하기</a>` : '<p class="bad">링크는 https:// 로 시작해야 해요.</p>') : ''}</div><div class="card"><h2>🖼 로고·포스터 올리기</h2>${imgForm()}</div>`;
 function fillFromPlan() {
   const cur = mydoc().script || {}, f = fillScript(room, me.g), up = {};
   SCRIPT_KEYS.forEach(k => { if (!(cur[k.k] || '').trim()) up[k.k] = f[k.k]; });
@@ -332,6 +332,7 @@ SV.pitch = () => { const p = room.state?.pitch || {}, cur = p.order?.[p.cur ?? -
    ${cur ? `<p>지금 발표</p><h1 style="color:var(--leaf)">${esc(gname(room, cur))}${cur === me.g ? ' (우리 모둠!)' : ''}</h1>` : '<p class="muted">발표 순서를 뽑고 있어요.</p>'}
    ${p.order ? `<p class="muted">순서: ${p.order.map((g, i) => (i === p.cur ? '▶' : '') + esc(gname(room, g))).join(' → ')}</p>` : ''}
    ${timerHTML(room.state?.timer)}
+   ${cur === me.g && /^https?:\/\//.test((mydoc().slides?.url || '').trim()) ? `<a class="btn sun" style="display:block;text-decoration:none;line-height:30px;margin-top:10px" href="${esc(mydoc().slides.url.trim())}" target="_blank" rel="noopener">📎 우리 발표 자료 열기</a>` : ''}
    ${p.q ? `<div class="card" style="background:#FFFBEA;margin-top:10px"><b>🎲 투자자 질문</b><p class="big">${esc(p.q)}</p></div>` : ''}</div>`; };
 
 /* 펀딩 */
