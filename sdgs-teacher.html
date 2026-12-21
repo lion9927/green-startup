@@ -98,7 +98,7 @@ function render() {
     <span class="num" style="font-size:1.6rem;background:#ffffff1f;padding:2px 12px;border-radius:10px">방 ${code}</span>
     <span style="margin-left:auto" class="row">⏱ ${[[180, '3분'], [300, '5분'], [600, '10분']].map(([d, l]) => `<button class="ghost small" onclick="setTimer(${d},'${l}')">${l}</button>`).join('')}<button class="ghost small" onclick="pauseTimer()">⏯</button><button class="ghost small" onclick="setState({timer:null})">⏹</button>
     <select onchange="setState({groupCount:Number(this.value)})" title="팀 수">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${gc(room) === n ? 'selected' : ''}>${n}팀</option>`).join('')}</select>
-    <button class="sun small" onclick="showQR()">📱 접속 QR</button><button class="ghost small" onclick="lock()">🔒 잠그기</button><button class="ghost small" onclick="location.href='sdgs-teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button></span></div>
+    <button class="sun small" onclick="showQR()">📱 접속 QR</button><button class="lime small" onclick="saveMenu()">💾 결과 저장</button><button class="ghost small" onclick="lock()">🔒 잠그기</button><button class="ghost small" onclick="location.href='sdgs-teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button></span></div>
   <div class="tabs">${S_TABS.map(x => `<button class="${view === x.k ? 'on' : ''} ${s.tab === x.k ? 'live' : ''}" onclick="go('${x.k}')">${x.n}<span class="stu">학생</span></button>`).join('')}</div>
   <div class="wrap" id="main">${t ? `<div style="max-width:420px;margin:0 auto 10px">${timerHTML(t, true)}</div>` : ''}${(VIEWS[view] || VIEWS.connect)()}</div>`;
   tickTimers(t);
@@ -148,6 +148,45 @@ VIEWS.poster = () => `<div class="card"><h2 style="margin:0">🎨 캔바 포스�
     <p class="muted" style="margin:6px 0 0">체크리스트 ${n}/${S_POSTER.length}</p>`; })}`;
 function inviteQR() { modal(`<h2>🎟 우리 반 캔바에 참여해요</h2><div id="invqr" style="display:flex;justify-content:center"></div><p class="muted" style="text-align:center">휴대폰 카메라로 찍거나, 학생 화면 🎨 캔바 포스터에서 초대 링크 버튼을 눌러요.</p>`, m => makeQR(m.querySelector('#invqr'), CANVA_INVITE, 360)); }
 function sdgDetail(n) { modal(sdgDetailHTML(n) + `<div class="row" style="justify-content:space-between;margin-top:10px"><button class="ghost" ${n > 1 ? '' : 'disabled'} onclick="sdgDetail(${n - 1})">◀ 이전 목표</button><button ${n < 17 ? '' : 'disabled'} onclick="sdgDetail(${n + 1})">다음 목표 ▶</button></div>`, m => { m.querySelector('.mbox').style.maxWidth = 'min(900px,96vw)'; }); }
+function dlFile(name, text, type) { const b = new Blob([text], { type }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+const baseName = () => `SDGs네오봇_${(room.title || '우리반').replace(/[\\/:*?"<>|\s]+/g, '_')}_${new Date().toLocaleDateString('ko-KR').replace(/\.\s?/g, '-').replace(/-$/, '')}`;
+function saveMenu() { modal(`<h2>💾 결과 저장</h2><p class="muted">담임 선생님께 보내기 좋은 파일이에요. 컴퓨터의 ‘다운로드’ 폴더에 저장돼요.</p>
+  <div style="display:grid;gap:10px"><button class="sun" onclick="exportReport()">📄 팀별 결과 보고서 (사진·포스터 포함, 인쇄·PDF 가능)</button>
+  <button onclick="exportCSV()">📊 팀별 결과 표 (엑셀용)</button></div>
+  <p class="muted" style="font-size:.85rem">보고서 파일을 열고 <b>인쇄 → PDF로 저장</b>을 고르면 PDF로도 만들 수 있어요.</p>`); }
+function exportReport() {
+  const vc = voteCount(room), aw = st().awards || {}, rank = groups(room).slice().sort((a, b) => vc[b] - vc[a]);
+  const e = esc, d8 = new Date().toLocaleDateString('ko-KR');
+  const team = g => { const d = doc(room, g), t = d.team || {}, p = d.plan || {}, s = SG(t.goal), im = imgs[g] || {}, mem = members(g);
+    const awn = S_AWARDS.filter((_, i) => aw[i] === g).map(([em, n]) => em + ' ' + n);
+    return `<section class="team" style="border-top:8px solid ${gcolor(g)}"><h2>${e(tname(room, g))} ${awn.length ? '<span class="aw">' + awn.join(' · ') + '</span>' : ''}</h2>
+    <p class="mem">👥 참여 학생: ${e(mem.join(', ') || '-')}</p>
+    ${s ? `<p><span class="goal" style="background:${s.c}">SDGs ${s.n}번 ${s.e} ${e(s.t)}</span></p>` : '<p>SDGs 목표: -</p>'}
+    <table><tr><th>찾은 문제</th><td>${e(t.problem || '-')}</td></tr><tr><th>발명품 이름</th><td><b>${e(p.name || '-')}</b></td></tr>
+    <tr><th>네오봇이 하는 일</th><td>${e(sActs(d).join(', ') || '-')}</td></tr><tr><th>작동 방법</th><td>${e(p.how || '-')}</td></tr><tr><th>기대 효과</th><td>${e(p.effect || '-')}</td></tr>
+    <tr><th>역할</th><td>${S_ROLES.map(r => r.i + ' ' + r.n + ': ' + e(sRole(room, g, r.k) || '-')).join('<br>')}</td></tr>
+    <tr><th>친구 투표</th><td>${vc[g]}점 (${rank.indexOf(g) + 1}위)</td></tr></table>
+    <h3>🎤 1분 발표 대본</h3><ol>${sScript(room, g, tname(room, g)).map(x => `<li><b>[${e(x.who)}]</b> ${e(x.t)}</li>`).join('')}</ol>
+    <div class="pics">${im.logo ? `<figure><img src="${im.logo}"><figcaption>📷 우리 로봇</figcaption></figure>` : ''}${im.poster ? `<figure><img src="${im.poster}"><figcaption>🎨 캔바 포스터</figcaption></figure>` : ''}</div></section>`; };
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(baseName())}</title>
+  <style>body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;max-width:900px;margin:20px auto;padding:0 16px;color:#1b2b24;line-height:1.55}h1{color:#0E3B2E;margin-bottom:4px}.sub{color:#666;margin-top:0}
+  .team{border:1px solid #dde7da;border-radius:14px;padding:12px 18px;margin:18px 0;page-break-inside:avoid}.team h2{margin:6px 0}.aw{font-size:.75em;background:#FFF4D6;border-radius:8px;padding:2px 8px;margin-left:6px}
+  .goal{color:#fff;border-radius:10px;padding:3px 10px;font-weight:700}.mem{color:#555;margin:2px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #e1e8df;padding:6px 8px;text-align:left;vertical-align:top}th{background:#F4F8F2;width:8.5em}
+  .pics{display:flex;gap:12px;flex-wrap:wrap}.pics figure{margin:0;flex:1;min-width:220px}.pics img{width:100%;border-radius:10px;border:1px solid #ddd}figcaption{text-align:center;color:#555;font-size:.9em}
+  .sum td,.sum th{text-align:center}.pbtn{position:fixed;right:16px;top:16px;padding:10px 16px;border:0;border-radius:10px;background:#1F8A4C;color:#fff;font-size:15px;cursor:pointer}@media print{.pbtn{display:none}body{margin:0}}</style></head><body>
+  <button class="pbtn" onclick="print()">🖨 인쇄 / PDF 저장</button>
+  <h1>🌍 SDGs 네오봇 발명대회 결과</h1><p class="sub">${e(room.title || '')} · ${d8} · ${gc(room)}팀 · 참여 ${vals(room.students).length}명</p>
+  <h2>🏅 한눈에 보기</h2><table class="sum"><tr><th>팀</th><th>SDGs 목표</th><th>발명품</th><th>투표</th><th>상</th></tr>${rank.map(g => { const d = doc(room, g), s = SG(d.team?.goal); return `<tr><td>${e(tname(room, g))}</td><td>${s ? s.n + '번 ' + e(s.t) : '-'}</td><td>${e(d.plan?.name || '-')}</td><td>${vc[g]}점</td><td>${S_AWARDS.filter((_, i) => aw[i] === g).map(x => x[0] + ' ' + x[1]).join(', ') || ''}</td></tr>`; }).join('')}</table>
+  ${groups(room).map(team).join('')}<p class="sub">오늘 학생들은 SDGs 목표를 골라 우리 주변 문제를 찾고, 네오봇으로 해결 방법을 만들어 캔바 포스터와 1분 발표로 알렸어요.</p></body></html>`;
+  dlFile(baseName() + '_결과보고서.html', html, 'text/html;charset=utf-8'); toast('보고서를 저장했어요. 다운로드 폴더를 확인해요.');
+}
+function exportCSV() {
+  const vc = voteCount(room), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const head = ['팀', '참여 학생', 'SDGs 번호', 'SDGs 목표', '찾은 문제', '발명품', '네오봇이 하는 일', '작동 방법', '기대 효과', ...S_ROLES.map(r => r.n), '투표 점수', '받은 상'];
+  const aw = st().awards || {};
+  const rows = groups(room).map(g => { const d = doc(room, g), s = SG(d.team?.goal); return [tname(room, g), members(g).join(', '), s?.n || '', s?.t || '', d.team?.problem, d.plan?.name, sActs(d).join(', '), d.plan?.how, d.plan?.effect, ...S_ROLES.map(r => sRole(room, g, r.k)), vc[g], S_AWARDS.filter((_, i) => aw[i] === g).map(x => x[1]).join(', ')]; });
+  dlFile(baseName() + '_결과표.csv', '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); toast('결과 표를 저장했어요.');
+}
 function showQR() { modal(`<div style="text-align:center"><h2 style="margin:0">📱 학생 접속</h2><p class="muted" style="margin:4px 0">이 창을 띄워도 학생 화면은 그대로예요. ✕ 를 누르면 원래 화면으로 돌아가요.</p><div id="bigqr" style="display:flex;justify-content:center;margin:10px 0"></div><p class="num" style="font-size:3.4rem;margin:0">방 ${code}</p><p style="font-size:1.1rem;word-break:break-all">${esc(sURL(code))}</p></div>`, m => { m.querySelector('.mbox').style.maxWidth = 'min(760px,96vw)'; makeQR(m.querySelector('#bigqr'), sURL(code), Math.max(220, Math.min(420, innerHeight - 300))); }); }
 function zoomImg(g, k) { modal(`<h2>${esc(tname(room, g))} ${k === 'logo' ? '로봇 사진' : '포스터'}</h2><img src="${imgs[g][k]}" style="width:100%">`, m => { m.querySelector('.mbox').style.maxWidth = '96vw'; }); }
 function zoomPoster(g) { modal(`<h2>${esc(tname(room, g))} 포스터</h2><img src="${imgs[g].poster}" style="width:100%">`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '96vw'; }); }
