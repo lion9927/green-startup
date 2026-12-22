@@ -458,6 +458,42 @@ function tickTimers(t) {
   document.querySelectorAll('.tmrbar').forEach(el => (el.style.width = (t?.dur ? (left / t.dur) * 100 : 0) + '%'));
 }
 
+
+/* ---------- 🎵 미션 임파서블 느낌 타이머 음악 (Web Audio로 직접 연주, 음악 파일 없음) ---------- */
+const MI = { ctx: null, on: false, next: 0, step: 0, iv: null, lastEnd: null };
+const musicOn = () => localStorage.getItem('green_music') !== 'off';
+function miCtx() { if (!MI.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; MI.ctx = new A(); } if (MI.ctx.state === 'suspended') MI.ctx.resume(); return MI.ctx; }
+function miNote(f, t, len, type = 'square', vol = 0.12, cut = 900) {
+  const c = MI.ctx, o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+  o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(fl); fl.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + 0.02);
+}
+function miHat(t) { const c = MI.ctx, b = c.createBuffer(1, c.sampleRate * 0.04, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = 0.05; s.buffer = b; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); }
+/* 5/4 박자 베이스: 솔 솔 시♭ 도 | 솔 솔 파 파# (점4·점4·4·4) + 위 멜로디 */
+const MI_BEAT = 60 / 165;
+const MI_BASS = [[98, 1.5], [98, 1.5], [116.54, 1], [130.81, 1], [98, 1.5], [98, 1.5], [87.31, 1], [92.5, 1]];
+const MI_TOP = [[783.99, 0.5], [587.33, 0.5], [415.3, 4], [783.99, 0.5], [587.33, 0.5], [392, 4], [783.99, 0.5], [587.33, 0.5], [369.99, 4], [349.23, 0.5], [392, 0.5], [0, 4]];
+function miSchedule() {
+  const c = MI.ctx; if (!c) return;
+  while (MI.next < c.currentTime + 0.3) {
+    const [f, d] = MI_BASS[MI.step % MI_BASS.length], len = d * MI_BEAT;
+    miNote(f, MI.next, len * 0.85, 'sawtooth', 0.16, 700);
+    for (let h = 0; h < d * 2; h++) miHat(MI.next + h * MI_BEAT / 2);
+    if (MI.step % MI_BASS.length === 0 && Math.floor(MI.step / MI_BASS.length) % 2 === 1) { let tt = MI.next; MI_TOP.forEach(([tf, td]) => { if (tf) miNote(tf, tt, td * MI_BEAT * 0.9, 'triangle', 0.09, 3000); tt += td * MI_BEAT; }); }
+    MI.next += len; MI.step++;
+  }
+}
+function miStart() { if (MI.on || !miCtx()) return; MI.on = true; MI.step = 0; MI.next = MI.ctx.currentTime + 0.05; miSchedule(); MI.iv = setInterval(miSchedule, 100); }
+function miStop() { MI.on = false; clearInterval(MI.iv); MI.iv = null; }
+function miAlarm() { if (!miCtx()) return; const t0 = MI.ctx.currentTime; [0, 0.35, 0.7].forEach(d => miNote(880, t0 + d, 0.28, 'square', 0.15, 4000)); miNote(1318.5, t0 + 1.05, 0.7, 'square', 0.15, 4000); }
+/* 선생님 화면에서 250ms마다 불러요: 돌아가는 동안 음악, 끝나면 알람 */
+function musicTick(t) {
+  const running = t && t.end && timerLeft(t) > 0;
+  if (running && musicOn()) miStart(); else if (MI.on) miStop();
+  if (t && t.end && timerLeft(t) <= 0 && MI.lastEnd !== t.end && now() - t.end < 3000) { MI.lastEnd = t.end; if (musicOn()) miAlarm(); }
+}
+
 /* ---------- UI 도우미 ---------- */
 function toast(msg, actLabel, fn, ms = 5000) {
   let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }

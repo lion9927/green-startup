@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=28"></script>
-<script src="common.js?v=28"></script>
+<script src="config.js?v=29"></script>
+<script src="common.js?v=29"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -153,7 +153,7 @@ function render() {
     <button class="ghost small" onclick="location.href='teacher.html${DEMO ? '?demo=1' : ''}'">반 목록</button>
   </div>
   <div class="tabs">${tabsHTML}</div>
-  <div class="wrap" id="main">${(VIEWS[view] || VIEWS.board)()}</div>`;
+  <div class="wrap" id="main">${(VIEWS[view] || VIEWS.board)()}</div>${floatTimer()}`;
   AFTER[view] && AFTER[view]();
   if (presenting) presentMode(true);
 }
@@ -505,6 +505,28 @@ function relaySet(id) { const s = st().relay || {}, done = new Set(s.done || [])
 function relayPick() { const done = st().relay?.done || [], left = callNames(room).filter(x => !done.includes(x.id)); if (!left.length) return toast('모두 말했어요! 👏'); relaySet(left[Math.floor(Math.random() * left.length)].id); }
 
 
+
+/* ---------- ⏱ 어느 탭에서나 쓰는 타이머 (1·3·5·7분, ±1분, 미션 임파서블 음악) ---------- */
+let ftOpen = localStorage.getItem('green_ft') !== 'closed';
+function floatTimer() {
+  const t = st().timer;
+  if (!ftOpen) return `<button class="sun" id="ftimer" style="position:fixed;right:16px;bottom:16px;z-index:50;box-shadow:0 4px 14px #0003" onclick="ftToggle()">⏱ 타이머${t ? ' <b class="tmr">' + fmtTime(timerLeft(t)) + '</b>' : ''}</button>`;
+  return `<div id="ftimer" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#0E3B2E;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 6px 20px #0005;width:310px">
+   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>⏱ 타이머 ${musicOn() ? '🎵' : '🔇'}</b><button class="ghost small" onclick="ftToggle()">접기</button></div>
+   <div style="text-align:center"><div style="color:#cfe;font-size:.9rem">${esc(t?.label || '시간을 골라요')}</div><div class="num tmr" style="font-size:3.4rem;line-height:1.1;color:#FFC93C">${fmtTime(timerLeft(t))}</div></div>
+   <div class="row" style="justify-content:center;gap:6px;margin-top:6px">${[1, 3, 5, 7].map(m => `<button class="sun small" onclick="ftStart(${m})">▶ ${m}분</button>`).join('')}</div>
+   <div class="row" style="justify-content:center;gap:6px;margin-top:6px"><button class="small" onclick="ftAdd(-1)">−1분</button><button class="small" onclick="ftAdd(1)">+1분</button><button class="ghost small" onclick="miCtx();pauseTimer()">⏯</button><button class="ghost small" onclick="setState({timer:null})">⏹</button><button class="ghost small" onclick="ftMusic()">${musicOn() ? '🔇 음악 끄기' : '🎵 음악 켜기'}</button></div></div>`;
+}
+function ftToggle() { ftOpen = !ftOpen; localStorage.setItem('green_ft', ftOpen ? 'open' : 'closed'); render(); }
+function ftMusic() { localStorage.setItem('green_music', musicOn() ? 'off' : 'on'); if (!musicOn()) miStop(); else miCtx(); render(); }
+function ftStart(m) { miCtx(); setTimer(m * 60, `${(tabName(view) || '활동').replace(/^\S+\s/, '')} ${m}분`); }
+function ftAdd(d) {
+  miCtx(); const t = st().timer;
+  if (!t) { if (d > 0) setState({ timer: { dur: 60, remain: 60, end: null, label: '타이머 (⏯ 누르면 시작)' } }); return; }
+  const nl = Math.max(0, timerLeft(t) + d * 60), dur = Math.max(1, t.dur + d * 60, nl);
+  setState({ timer: t.end ? { ...t, dur, end: now() + nl * 1000 } : { ...t, dur, remain: nl } });
+}
+
 /* 8. 박람회 준비 */
 const mcEmbed = id => `https://makecode.microbit.org/---codeembed#pub:${id}`;
 function expoParts(g) {
@@ -750,7 +772,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
   download(baseName() + '_활동보고서.html', doc0, 'text/html');
 }
 
-setInterval(() => room && tickTimers(st().timer), 250);
+setInterval(() => { if (!room) return; tickTimers(st().timer); musicTick(st().timer); }, 250);
 code ? openRoom(code) : lobby();
 </script>
 </body></html>
