@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=29"></script>
-<script src="common.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="common.js?v=30"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -463,14 +463,20 @@ function showV2(g) {
 
 /* ---------- 7차시: 엘리베이터 피치 영상 · PPT 6장 ---------- */
 const ytId = u => (String(u || '').match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+const PITCH_VIDEOS = [
+  { id: 'AzIhz0kE8SA', n: '드라마 「스타트업」 3분 피칭', d: '5분 55초 · 짧고 강렬한 시작, 문제 → 해결 → 투자 부탁 흐름. 중학생이 몰입하기 좋아요.' },
+  { id: 'w4n9Y_5msuo', n: '실제 창업대회 발표 (치매 예방 앱)', d: '5분 18초 · 어르신의 불편함에서 출발한 실제 발표. 6차시 ‘불편한 사람 찾기’와 이어져요.' }
+];
+const pitchVid = () => (st().pitchVideo || '').trim() || 'https://www.youtube.com/watch?v=' + PITCH_VIDEOS[0].id;
 function playVideo() {
-  const id = ytId(st().pitchVideo); if (!id) return;
+  const id = ytId(pitchVid()); if (!id) return;
   modal(`<h2 style="margin:0 0 8px">🎬 엘리베이터 피치</h2><iframe src="https://www.youtube.com/embed/${id}?autoplay=1" style="width:100%;height:76vh;border:0;border-radius:12px" allow="autoplay; fullscreen" allowfullscreen></iframe>`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '96vw'; b.style.width = '96vw'; });
 }
 function expo8Cards() {
-  const v = (st().pitchVideo || '').trim();
+  const v = pitchVid(), vid = ytId(v);
   return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-   <div class="card"><h2>🎬 ① 엘리베이터 피치 영상 (5분)</h2><p class="muted">짧은 시간에 우리 제품을 소개하는 방법을 봐요. 유튜브 주소를 붙여 넣으면 크게 틀 수 있어요.</p>
+   <div class="card"><h2>🎬 ① 엘리베이터 피치 영상 (5분)</h2><p class="muted">짧은 시간에 우리 제품을 소개하는 방법을 봐요. 추천 영상을 고르거나, 다른 유튜브 주소를 붙여 넣어도 돼요.</p>
+    <div style="display:grid;gap:6px;margin-bottom:8px">${PITCH_VIDEOS.map(x => `<button class="${vid === x.id ? '' : 'ghost'}" style="text-align:left;line-height:1.35" onclick="setState({pitchVideo:'https://www.youtube.com/watch?v=${x.id}'})">${vid === x.id ? '✅' : '▫️'} <b>${x.n}</b><br><small>${x.d}</small></button>`).join('')}</div>
     <input value="${esc(v)}" placeholder="https://www.youtube.com/watch?v=…" onchange="setState({pitchVideo:this.value.trim()||null})">
     <div class="row" style="margin-top:8px">${ytId(v) ? '<button class="sun" onclick="playVideo()">▶ 영상 크게 보기</button>' : v ? '<span class="bad">유튜브 주소가 아니에요</span>' : ''}<a class="btn ghost" style="text-decoration:none" href="https://www.youtube.com/results?search_query=${encodeURIComponent('엘리베이터 피치 예시')}" target="_blank" rel="noopener">🔍 유튜브에서 찾기</a></div></div>
    <div class="card"><h2>📑 ② 회사 소개 PPT 6장 (30분)</h2><ol style="font-size:1.1rem;margin:0;padding-left:1.4em">${PPT_SLIDES.map(x => `<li><b>${x.n}</b>: ${x.d}</li>`).join('')}</ol>
