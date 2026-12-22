@@ -98,9 +98,13 @@ const TABS = [
   { k: 'plan', n: '📝 발명품 기획서', s: '4·5', stu: true },
   { k: 'bug', n: '🐞 AI 버그 찾기', s: 5, stu: true },
   { k: 'fact', n: '🕵️ AI 팩트체커', s: 5, stu: true },
+  { k: 'lie', n: '🤥 AI 거짓말 잡기', s: 5, stu: true },
+  { k: 'ethics', n: '📜 AI 윤리 선언문', s: 5, stu: true },
+  { k: 'upgrade', n: '🔧 발명품 2.0', s: 6, stu: true },
   { k: 'expo', n: '🎪 박람회·전시판', s: 6, stu: true },
   { k: 'pitch', n: '🎤 피칭', s: 6, stu: true },
-  { k: 'funding', n: '💰 펀딩·시상', s: 6, stu: true },
+  { k: 'funding', n: '💰 투자·시상', s: 6, stu: true },
+  { k: 'relay', n: '🎙 소감 릴레이', s: 6, stu: true },
   { k: 'settings', n: '⚙️ 설정', s: 0, stu: false }
 ];
 
@@ -114,9 +118,9 @@ const FACT = [
 ];
 /* 코스(4·6·8차시)별 활동 차시 */
 const COURSES = {
-  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, battle: 2, boar: 2, plan: 3, bug: 3, fact: 3, expo: 4, pitch: 4, funding: 4 } },
-  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, battle: 4, plan: '4·5', bug: 5, fact: 5, expo: 6, pitch: 6, funding: 6 } },
-  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, battle: 3, boar: 3, plan: '4·5', bug: 6, fact: 5, expo: 7, pitch: 8, funding: 8 } }
+  4: { n: '4차시 코스', gem: 3, s: { connect: 1, evidence: 1, company: 1, quiz: 2, battle: 2, boar: 2, plan: 3, bug: 3, fact: 3, expo: 4, pitch: 4, funding: 4, relay: 4 } },
+  6: { n: '6차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 1, boar: 4, quiz: 4, battle: 4, plan: '4·5', bug: 5, fact: 5, expo: 6, pitch: 6, funding: 6, relay: 6 } },
+  8: { n: '8차시 코스', gem: 5, s: { connect: 1, evidence: 1, company: 2, quiz: 3, battle: 3, boar: 3, plan: 4, fact: 4, bug: 4, lie: 5, ethics: 5, upgrade: 6, expo: 7, pitch: 8, funding: 8, relay: 8 } }
 };
 const courseOf = room => Number(room?.state?.course) || 6;
 const C = room => COURSES[courseOf(room)] || COURSES[6];
@@ -124,6 +128,57 @@ const tabSess = (room, k) => C(room).s[k] || 0;
 const sessions = room => Array.from({ length: courseOf(room) }, (_, i) => i + 1);
 const gemOn = room => Number(room?.state?.session) >= C(room).gem;
 const tabName = k => (TABS.find(t => t.k === k) || {}).n || '';
+
+/* ---------- 5~8차시 새 활동 (12/23 수업 정리 반영) ---------- */
+const LIE_QS = [
+  { t: '우리 담임 선생님 이름', q: '○○중학교 ○학년 ○반 담임 선생님 이름이 뭐야?' },
+  { t: '오늘 급식 메뉴', q: '오늘 ○○중학교 점심 급식 메뉴가 뭐야?' },
+  { t: '우리 학교 개교 연도 · 교장 선생님', q: '광주 ○○중학교는 몇 년에 개교했고, 교장 선생님 이름은 뭐야?' },
+  { t: '세상에 없는 책', q: '「달빛 고양이의 비밀 정원」이라는 책의 줄거리를 알려 줘.' }
+];
+const BRIDGE_Q = '우리 회사가 AI를 쓰다가 이런 실수를 하면 누가 손해를 볼까?';
+const ETHICS_EX = ['답이 맞는지 꼭 한 번 더 확인한다.', '친구의 이름·사진·연락처 같은 개인정보는 넣지 않는다.', 'AI가 만든 글이나 그림은 AI가 만들었다고 밝힌다.', '마지막 결정은 사람이 한다.'];
+const V2_Q = '우리 동네에서 제일 불편한 사람이 누구야?\n그 사람은 언제 제일 힘들어?';
+const V2_FRAME = '우리 동네 [누가]는 [언제] [무엇] 때문에 불편하다.';
+const V2_WHO = ['어르신', '어린 동생', '강아지 키우는 집', '밤에 학원 끝나고 걷는 친구'];
+const V2_BASE = ['선풍기', '경비 시스템', '새로 만들기'];
+const V2_SENSOR = ['움직임(인체 감지)', '거리(초음파)', '흔들림(기울기)', '빛', '온도', '소리', '토양 수분', '버튼·레버 스위치'];
+const V2_OUT = ['불(LED)', '소리(부저)', '모터(팬)', 'LED 화면 글자', '무선 알림'];
+const V2_EX = [['어르신', '흔들림', '소리', '낙상 알림 지팡이'], ['어두운 골목', '움직임', '불', '스마트 가로등']];
+const v2Line = v => `우리 동네 ${v?.who || '[누가]'}는 ${v?.when || '[언제]'} ${v?.what || '[무엇]'} 때문에 불편하다.`;
+const v2Prompt = v => `너는 중학생에게 마이크로비트를 가르치는 친절한 선생님이야.\n${v2Line(v)}\n이 문제를 해결하려고 ${v.base && v.base !== '새로 만들기' ? '이미 만든 ' + v.base + '을(를) 바꿔서 ' : ''}"${v.name || '발명품 2.0'}"을(를) 만들 거야.\n센서: ${v.sensor || '(아직 못 정함)'} / 출력: ${v.output || '(아직 못 정함)'}\n새로 추가할 기능: ${v.newFeat || '(아직 못 정함)'}\nMakeCode 블록을 어떤 순서로 놓으면 되는지 번호를 붙여 쉽게 알려 줘. 확장 보드에 꽂는 핀 번호도 알려 줘.`;
+const PPT_SLIDES = [
+  { n: '우리 회사 소개', d: '회사 이름, 로고, 팀원 역할' },
+  { n: '문제', d: '우리 동네의 불편한 사람과 불편한 순간' },
+  { n: '우리 발명품', d: '이름과 하는 일' },
+  { n: '작동 방법', d: '사용한 센서와 출력, 시연 사진' },
+  { n: '기대 효과', d: '누가 어떻게 좋아지는지' },
+  { n: '투자해 주세요!', d: '투자자에게 한 줄 (8차시 투자로 연결)' }
+];
+function pptHints(room, g) {
+  const d = doc(room, g), c = d.company || {}, v = d.v2 || {}, p = d.plan || {};
+  return [
+    [c.name ? '회사 이름: ' + c.name : '', roleList(c).length ? '역할: ' + roleList(c).join(', ') : ''],
+    [v.who ? v2Line(v) : (c.problem ? '문제: ' + c.problem : '')],
+    [(v.name || p.name) ? '발명품: ' + (v.name || p.name) : '', v.newFeat ? '새 기능: ' + v.newFeat : ''],
+    [(v.sensor || v.output) ? `센서 ${v.sensor || '-'} → 출력 ${v.output || '-'}` : '', v.how ? '작동: ' + v.how : ''],
+    [c.world ? '세상은 ' + c.world + ' 좋아져요' : ''],
+    [d.script?.ask || '']
+  ].map(a => a.filter(Boolean));
+}
+/* 명패·소감 릴레이: 회사 이름 + 역할로 부르기 */
+const CALL = { ceo: '대표', cto: '기술 담당', cdo: '디자이너', cmo: '홍보 담당', coo: '진행 담당' };
+function callNames(room) {
+  const out = [];
+  groups(room).forEach(g => { const c = doc(room, g).company || {}, co = (c.name || '').trim() || gname(room, g);
+    ROLES.forEach(x => String(c.roles?.[x.k] || '').split(/[,、\/]+/).map(s => s.trim().replace(/['"<>]/g, '')).filter(Boolean)
+      .forEach(name => out.push({ g, k: x.k, i: x.i, name, co, role: `${x.n} · ${x.r}`, call: `${co} ${CALL[x.k]}`, id: `${g}_${x.k}_${name}` }))); });
+  return out;
+}
+/* 가상 투자: 한 사람당 100만 원(10만 원 × 10칸). 예전 5점 방식으로 투자한 방은 state.fundOld */
+const fundCfg = room => room?.state?.fundOld ? { n: 5, unit: 100, tot: '5점', rule: '1점 = 1백만 원' } : { n: 10, unit: 10, tot: '100만 원', rule: '10만 원 단위' };
+const fundWon = (room, k) => room?.state?.fundOld ? (k || 0) + '점' : ((k || 0) * 10) + '만 원';
+
 
 const SENSORS = [
   { k: 'light', n: '빛' }, { k: 'temp', n: '온도' }, { k: 'accel', n: '가속도' },

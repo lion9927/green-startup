@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=26"></script>
-<script src="common.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="common.js?v=27"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -416,24 +416,113 @@ VIEWS.fact = () => {
        <div class="row"><button class="small" onclick="give(${c.g},300,'팩트체크 정답','', 'fact_${i}_${id}')">+3백만</button><button class="ghost small" onclick="if(confirm('이 댓글을 지울까요?'))DB.remove(P('fact/${i}/${id}'))">지우기</button></div></div>`).join('') || '<p class="muted">아직 댓글이 없어요</p>'}</div>`; }).join('')}</div>`;
 };
 
+
+/* ---------- 5차시: AI 거짓말 잡기 · AI 윤리 선언문 ---------- */
+function bigText(t, s) { modal(`<div style="text-align:center;padding:20px"><h2 style="font-size:2rem">${t}</h2><p class="present" style="font-size:2.6rem;line-height:1.45;white-space:pre-line">${esc(s)}</p></div>`, m => { m.querySelector('.mbox').style.maxWidth = '92vw'; }); }
+const lieCard = (x, best) => `<b>Q.</b> ${esc(x.q)}<br><b class="bad">AI:</b> ${esc(x.a)}<br><b class="ok">진짜:</b> ${esc(x.t || '-')}`;
+VIEWS.lie = () => {
+  const s = st(), r = Number(s.lieRound) || 1, all = room.lie || {};
+  return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🤥 AI 거짓말 잡아오기 대결 · ${r}판</h2><div class="muted">모둠별로 제미나이에게 묻기 → 틀린 답·지어낸 답 잡기 → 모둠마다 제일 황당한 거짓말 하나 발표 → 가장 황당한 모둠 뽑기</div></div>
+   <span class="row"><button class="ghost" onclick="if(confirm('다음 판을 시작할까요? 지금까지 잡은 거짓말은 남아요.'))setState({lieRound:${r + 1}})">🔄 다음 판</button><button class="sun" onclick="bigText('🤔 이어 주는 질문', BRIDGE_Q)">🤔 이어 주는 질문</button></span></div>
+   <div class="card" style="background:#FFFBEA"><b>잡아내기 쉬운 질문</b>: ${LIE_QS.map(x => esc(x.t)).join(' · ')}<br><span class="muted">AI가 "모른다"고 하거나 맞히면 → 없는 책 질문으로 바꾸거나, "모른다고 하는 게 왜 좋은 답일까?"로 이어 가요. 남으면 여러 판, 모자라면 한 판만!</span></div>
+   <div class="grid">${groups(room).map(g => {
+     const list = ents(all[g]).filter(([, x]) => (x.r || 1) === r).sort((a, b) => a[1].at - b[1].at), best = doc(room, g).lieBest, bl = list.find(([id]) => id === best);
+     return `<div class="card" style="border-top:8px solid ${gcolor(g)}"><h3>${esc(gname(room, g))} <span class="chip">${list.length}개</span></h3>
+      ${bl ? `<div class="quizq" style="background:#FFF4D6"><b>⭐ 대표 거짓말</b><br>${lieCard(bl[1])}
+        <div class="row"><button class="sun small" onclick="showLie(${g},'${bl[0]}')">📺 크게 보기</button><button class="small" onclick="give(${g},1000,'가장 황당한 AI 거짓말','', 'lie_best_${r}')">🏆 가장 황당! +1천만</button></div></div>` : '<p class="muted">⭐ 대표 거짓말을 아직 안 골랐어요.</p>'}
+      <details><summary>잡은 거짓말 모두 보기</summary>${list.map(([id, x]) => `<div class="quizq">${lieCard(x)}<br><small class="muted">${esc(x.nick || '')}</small>
+        <div class="row"><button class="ghost small" onclick="showLie(${g},'${id}')">크게</button><button class="ghost small" onclick="give(${g},300,'AI 거짓말 잡기','', 'lie_${id}')">+3백만</button><button class="ghost small" onclick="if(confirm('지울까요?'))DB.remove(P('lie/${g}/${id}'))">지우기</button></div></div>`).join('') || '<p class="muted">아직 없어요</p>'}</details></div>`; }).join('')}</div>`;
+};
+function showLie(g, id) {
+  const x = room.lie?.[g]?.[id]; if (!x) return;
+  modal(`<h2 style="font-size:2rem"><span style="color:${gcolor(g)}">●</span> ${esc(gname(room, g))}이 잡은 AI 거짓말</h2><p class="present" style="font-size:1.9rem"><b>Q.</b> ${esc(x.q)}</p><p class="present" style="font-size:1.9rem;color:#C8412F"><b>AI:</b> ${esc(x.a)}</p><p class="present" style="font-size:1.7rem;color:#1F8A4C"><b>진짜:</b> ${esc(x.t || '-')}</p>`, m => { m.querySelector('.mbox').style.maxWidth = '92vw'; });
+}
+VIEWS.ethics = () => `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">📜 AI 윤리 선언문</h2><div class="muted">회사 규칙처럼! 모둠마다 "우리 회사는 AI를 쓸 때 ______" 문장 세 개 → 다 쓰면 회사별로 읽어요.</div></div><button class="sun" onclick="bigText('🤔 이어 주는 질문', BRIDGE_Q)">🤔 이어 주는 질문</button></div>
+ <div class="card" style="background:#FFFBEA"><b>예시</b>: 우리 회사는 AI를 쓸 때 ${esc(ETHICS_EX[0])}</div>
+ <div class="grid">${groups(room).map(g => { const e = doc(room, g).ethics || {}, n = ['a', 'b', 'c'].filter(k => (e[k] || '').trim()).length;
+   return `<div class="card" style="border-top:8px solid ${gcolor(g)}"><h3>${esc(gname(room, g))} <span class="chip">${n}/3</span></h3>${['a', 'b', 'c'].map((k, i) => `<p>${i + 1}. ${e[k] ? '우리 회사는 AI를 쓸 때 <b>' + esc(e[k]) + '</b>' : '<span class="muted">아직 안 썼어요</span>'}</p>`).join('')}
+    <div class="row"><button class="sun small" ${n ? '' : 'disabled'} onclick="showEthics(${g})">📺 크게 보기</button><button class="small" ${n === 3 ? '' : 'disabled'} onclick="give(${g},500,'AI 윤리 선언문','', 'ethics_${g}')">✅ 선언 완료 +5백만</button></div></div>`; }).join('')}</div>`;
+function showEthics(g) {
+  const e = doc(room, g).ethics || {};
+  modal(`<div style="text-align:center;border:6px solid ${gcolor(g)};border-radius:20px;padding:20px"><h2 style="font-size:2.2rem">📜 ${esc(gname(room, g))} AI 윤리 선언문</h2>${['a', 'b', 'c'].filter(k => e[k]).map((k, i) => `<p class="present" style="font-size:1.9rem">${i + 1}. 우리 회사는 AI를 쓸 때 <b>${esc(e[k])}</b></p>`).join('')}</div>`, m => { m.querySelector('.mbox').style.maxWidth = '92vw'; });
+}
+
+/* ---------- 6차시: 발명품 2.0 ---------- */
+VIEWS.upgrade = () => `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🔧 발명품 2.0 만들기</h2><div class="muted">① 불편한 사람 찾기 (10분) → ② 문제 한 줄 → ③ 문제 + 센서 + 출력 = 발명품 → ④ 업그레이드 (30분) · <b>규칙: 기능 하나는 꼭 새로 추가!</b></div></div>
+  <span class="row"><button class="sun" onclick="bigText('🙋 불편한 사람 찾기', V2_Q)">🙋 질문 크게</button><button class="ghost" onclick="bigText('📝 문제를 한 줄로', V2_FRAME)">📝 한 줄 틀</button></span></div>
+ <div class="card" style="background:#FFFBEA">${V2_EX.map(x => `${x[0]} + ${x[1]} + ${x[2]} = <b>${x[3]}</b>`).join(' &nbsp;·&nbsp; ')}<br><span class="muted">떠올리기 쉬운 사람: ${V2_WHO.join(', ')} → 안전·돌봄 쪽으로 넓혀요. 그린(전기 아끼기)은 나중에 붙여도 돼요. 이미 만든 선풍기·경비 시스템을 바꿔 써도 돼요.</span></div>
+ <div class="grid">${groups(room).map(g => { const v = doc(room, g).v2 || {}, n = [!!v.who, !!(v.sensor && v.output), !!v.name, !!v.newFeat].filter(Boolean).length;
+   return `<div class="card" style="border-top:8px solid ${gcolor(g)}"><h3>${esc(gname(room, g))} <span class="chip">${n}/4</span></h3>
+    <p style="background:#FFFBEA;border-radius:10px;padding:6px 8px">${esc(v2Line(v))}</p>
+    <p>📡 ${esc(v.sensor || '-')} → 💡 ${esc(v.output || '-')}<br>🔁 바꿔 쓸 작품: ${esc(v.base || '-')}<br>🏷 <b>${esc(v.name || '이름 아직')}</b><br>⭐ 새 기능: ${esc(v.newFeat || '-')}${v.newFeat2 ? '<br>➕ ' + esc(v.newFeat2) : ''}</p>
+    <div class="row"><button class="sun small" ${n ? '' : 'disabled'} onclick="showV2(${g})">📺 크게 보기</button><button class="small" ${v.newFeat ? '' : 'disabled'} onclick="give(${g},500,'발명품 2.0 새 기능','', 'v2_${g}')">⭐ 새 기능 +5백만</button>${v.newFeat2 ? `<button class="ghost small" onclick="give(${g},300,'기능 하나 더','', 'v2b_${g}')">➕ +3백만</button>` : ''}</div></div>`; }).join('')}</div>`;
+function showV2(g) {
+  const v = doc(room, g).v2 || {};
+  modal(`<div style="border-top:10px solid ${gcolor(g)};padding:10px"><h2 style="font-size:2.2rem">🔧 ${esc(gname(room, g))} · ${esc(v.name || '발명품 2.0')}</h2><p class="present" style="font-size:1.7rem">${esc(v2Line(v))}</p><p class="present" style="font-size:1.6rem">📡 ${esc(v.sensor || '-')} + 💡 ${esc(v.output || '-')}<br>⭐ 새 기능: ${esc(v.newFeat || '-')}${v.newFeat2 ? '<br>➕ ' + esc(v.newFeat2) : ''}</p>${v.how ? `<p style="font-size:1.3rem">🔧 ${esc(v.how)}</p>` : ''}</div>`, m => { m.querySelector('.mbox').style.maxWidth = '92vw'; });
+}
+
+/* ---------- 7차시: 엘리베이터 피치 영상 · PPT 6장 ---------- */
+const ytId = u => (String(u || '').match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+function playVideo() {
+  const id = ytId(st().pitchVideo); if (!id) return;
+  modal(`<h2 style="margin:0 0 8px">🎬 엘리베이터 피치</h2><iframe src="https://www.youtube.com/embed/${id}?autoplay=1" style="width:100%;height:76vh;border:0;border-radius:12px" allow="autoplay; fullscreen" allowfullscreen></iframe>`, m => { const b = m.querySelector('.mbox'); b.style.maxWidth = '96vw'; b.style.width = '96vw'; });
+}
+function expo8Cards() {
+  const v = (st().pitchVideo || '').trim();
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+   <div class="card"><h2>🎬 ① 엘리베이터 피치 영상 (5분)</h2><p class="muted">짧은 시간에 우리 제품을 소개하는 방법을 봐요. 유튜브 주소를 붙여 넣으면 크게 틀 수 있어요.</p>
+    <input value="${esc(v)}" placeholder="https://www.youtube.com/watch?v=…" onchange="setState({pitchVideo:this.value.trim()||null})">
+    <div class="row" style="margin-top:8px">${ytId(v) ? '<button class="sun" onclick="playVideo()">▶ 영상 크게 보기</button>' : v ? '<span class="bad">유튜브 주소가 아니에요</span>' : ''}<a class="btn ghost" style="text-decoration:none" href="https://www.youtube.com/results?search_query=${encodeURIComponent('엘리베이터 피치 예시')}" target="_blank" rel="noopener">🔍 유튜브에서 찾기</a></div></div>
+   <div class="card"><h2>📑 ② 회사 소개 PPT 6장 (30분)</h2><ol style="font-size:1.1rem;margin:0;padding-left:1.4em">${PPT_SLIDES.map(x => `<li><b>${x.n}</b>: ${x.d}</li>`).join('')}</ol>
+    <p class="muted" style="margin-bottom:0">③ 발표 연습 (10분): 역할별로 말할 장을 나누고 <b>팀 전체 3분</b> 안에 맞춰 봐요.</p></div></div>`;
+}
+
+/* ---------- 8차시: 명패 · 소감 릴레이 ---------- */
+function namePlates() {
+  const L = callNames(room);
+  modal(`<h2>🪪 명패 만들기 (5분)</h2><p>A4를 접어 <b>삼각형</b>으로 세워 책상에 놓아요. 붙일 것이 필요 없어요.<br><b>회사 이름 + 역할 + 자기 이름</b>을 크게 써요. 역할은 4차시에 정한 그대로! 누가 어떤 역할인지 보여서 릴레이 때 부르기 쉬워요.</p>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(x => `<div style="border:3px solid ${gcolor(x.g)};border-radius:12px;padding:10px;text-align:center"><div class="muted">${esc(x.co)}</div><div class="num" style="font-size:1.2rem">${x.i} ${esc(x.role)}</div><div style="font-size:1.5rem;font-weight:900">${esc(x.name)}</div></div>`).join('') || '<p class="muted">회사 소개 탭에 역할 이름이 아직 없어요. 손으로 써도 돼요.</p>'}</div>
+   ${L.length ? `<button class="sun" style="margin-top:12px" onclick="printPlates()">🖨 명패 인쇄하기 (${L.length}명, 한 사람당 A4 한 장)</button><p class="muted">인쇄한 뒤 가운데 점선을 따라 반 접고, 아래를 조금 더 접어 세워요.</p>` : ''}`, m => { m.querySelector('.mbox').style.maxWidth = '94vw'; });
+}
+function printPlates() {
+  const half = x => `<div class="h"><div class="co">${esc(x.co)}</div><div class="ro">${x.i} ${esc(x.role)}</div><div class="nm">${esc(x.name)}</div></div>`;
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(room.title || '')} 명패</title><style>@page{size:A4 portrait;margin:0}body{margin:0;font-family:'Noto Sans KR','Malgun Gothic',sans-serif}.pg{width:210mm;height:296mm;display:flex;flex-direction:column;page-break-after:always}.h{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.h:first-child{transform:rotate(180deg);border-bottom:1px dashed #999}.co{font-size:30pt;color:#1F8A4C;font-weight:700}.ro{font-size:24pt;margin:5mm 0}.nm{font-size:60pt;font-weight:900}</style></head><body>${callNames(room).map(x => `<div class="pg">${half(x)}${half(x)}</div>`).join('')}<script>onload=()=>print()<\/script></body></html>`;
+  const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.');
+  w.document.write(html); w.document.close();
+}
+VIEWS.relay = () => {
+  const rl = room.relay || {}, s = st().relay || {}, names = callNames(room), done = s.done || [];
+  const curP = names.find(x => x.id === s.cur);
+  const curStu = curP && ents(room.students).find(([, x]) => x.nick === curP.name && x.g === curP.g), say = curStu && rl[curStu[0]];
+  return `<div class="card row" style="justify-content:space-between"><h2>🎙 소감 릴레이 · 쓴 학생 ${ents(rl).filter(([, x]) => x.why).length}/${Object.keys(room.students || {}).length}명</h2>
+   <span class="row"><button class="sun" onclick="relayPick()">🎲 다음 사람 뽑기</button><button class="ghost" onclick="if(confirm('릴레이를 처음부터 할까요?'))setState({relay:null})">처음부터</button></span></div>
+   <div class="card" style="text-align:center;background:#FFFBEA"><p class="present" style="font-size:2rem">"오늘 내가 투자한 팀은 <b>______</b>이고,<br>이유는 <b>______</b>이다."</p><p class="muted">작은 공이나 인형을 던져 넘겨요. 이름 대신 <b>회사 이름 + 역할</b>로 불러요. 예: "그린홈 디자이너!"</p></div>
+   ${curP ? `<div class="card" style="text-align:center;border:4px solid ${gcolor(curP.g)}"><div class="num" style="font-size:3rem">${curP.i} ${esc(curP.call)}!</div><p class="muted">${esc(curP.name)} · ${esc(curP.role)}</p>${say?.why ? `<p class="present" style="font-size:1.6rem">"오늘 내가 투자한 팀은 <b>${esc(gname(room, say.g))}</b>이고, 이유는 <b>${esc(say.why)}</b>이다."</p>` : ''}</div>` : ''}
+   <div class="card"><h3>📣 부를 이름 (${done.length}/${names.length}명 말함) <span class="muted" style="font-size:.85rem">누르면 그 사람 차례로 표시돼요</span></h3>${names.map(x => `<span class="chip ${done.includes(x.id) ? '' : 'on'}" style="margin:3px;cursor:pointer;${done.includes(x.id) ? 'opacity:.45' : ''}" onclick="relaySet('${x.id}')">${x.i} ${esc(x.call)} <small>${esc(x.name)}</small></span>`).join('') || '<p class="muted">회사 소개 탭에서 역할 이름을 적으면 여기에 나와요.</p>'}</div>
+   <div class="card"><h3>✍️ 학생들이 쓴 소감</h3>${ents(rl).filter(([, x]) => x.why).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([sid, x]) => `<p><b style="color:${gcolor(x.gg)}">●</b> <b>${esc(x.nick || room.students?.[sid]?.nick || '')}</b> → <b>${x.g ? esc(gname(room, x.g)) : '-'}</b>: ${esc(x.why)}</p>`).join('') || '<p class="muted">아직 없어요</p>'}</div>`;
+};
+function relaySet(id) { const s = st().relay || {}, done = new Set(s.done || []); done.add(id); setState({ relay: { cur: id, done: [...done] } }); }
+function relayPick() { const done = st().relay?.done || [], left = callNames(room).filter(x => !done.includes(x.id)); if (!left.length) return toast('모두 말했어요! 👏'); relaySet(left[Math.floor(Math.random() * left.length)].id); }
+
+
 /* 8. 박람회 준비 */
 const mcEmbed = id => `https://makecode.microbit.org/---codeembed#pub:${id}`;
 function expoParts(g) {
   const d = doc(room, g), c = d.company || {}, p = d.plan || {}, sc = d.script || {}, im = imgs[g] || {}, id = makecodeId(p.makecode);
   const filled = SCRIPT_KEYS.filter(k => (sc[k.k] || '').trim()).length;
-  const checks = [['회사', !!c.name], ['역할', roleList(c).length > 0], ['연결도', !!(p.inPart || p.outPart)], ['코드', !!id], ['로고', !!im.logo], ['포스터', !!im.poster], ['대본', filled === 5]];
+  const checks = [['회사', !!c.name], ['역할', roleList(c).length > 0], ['연결도', !!(p.inPart || p.outPart)], ['코드', !!id], ['로고', !!im.logo], courseOf(room) === 8 ? ['PPT', !!(d.slides?.url || '').trim()] : ['포스터', !!im.poster], ['대본', filled === 5]];
   return { c, p, im, id, filled, checks, done: checks.filter(x => x[1]).length };
 }
 VIEWS.expo = () => {
   const all = groups(room).map(g => ({ g, ...expoParts(g) }));
   return `<div class="card row" style="justify-content:space-between"><div><h2 style="margin:0">🖼 모둠별 결과물 전시판</h2><div class="muted">회사 소개 · 연결도 · MakeCode 코드 · 로고 · 역할을 모둠별로 모아 보여 줘요. 카드의 <b>크게 보기</b>를 누르면 TV에 크게 떠요.</div></div>
    <span class="row"><a class="btn sun" style="text-decoration:none" href="${CANVA_JOIN}" target="_blank" rel="noopener">🎟 캔바 초대 링크</a><button class="ghost" onclick="canvaQR()">📱 캔바 초대 QR</button><span class="chip">완성 ${all.filter(x => x.done === x.checks.length).length}/${all.length}모둠</span></span></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start">${all.map(({ g, c, p, im, id, filled, checks, done }) => `<div class="card" style="margin:0;border-top:8px solid ${gcolor(g)}">
+  ${courseOf(room) === 8 ? expo8Cards() : ''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start">${all.map(({ g, c, p, im, id, filled, checks, done }) => `<div class="card" style="margin:0;border-top:8px solid ${gcolor(g)}">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0"><span style="color:${gcolor(g)}">●</span> ${esc(gname(room, g))}</h3><span class="chip" style="min-height:0;padding:2px 8px;font-size:.75rem">${done}/${checks.length}</span></div>
     ${im.logo ? `<img src="${im.logo}" onclick="zoom(${g},'logo')" style="width:100%;max-height:170px;object-fit:contain;border-radius:12px;margin:8px 0;background:#f4f6f3;cursor:zoom-in">` : '<div class="muted" style="text-align:center;padding:26px 0;background:#f4f6f3;border-radius:12px;margin:8px 0">🖼 로고 아직 없음</div>'}
     ${c.name && c.name !== gname(room, g) ? `<div class="num" style="font-size:1.3rem">${esc(c.name)}</div>` : c.name ? '' : '<div class="muted">회사 이름 없음</div>'}
-    ${p.name ? `<div class="muted">🏷 발명품: ${esc(p.name)}</div>` : ''}
-    <p style="font-size:.9rem;margin:6px 0"><b>개발 동기</b><br>${esc(c.problem || p.problem || '-')}</p>
+    ${(doc(room, g).v2?.name || p.name) ? `<div class="muted">🏷 발명품: ${esc(doc(room, g).v2?.name || p.name)}</div>` : ''}
+    <p style="font-size:.9rem;margin:6px 0"><b>개발 동기</b><br>${esc(doc(room, g).v2?.who ? v2Line(doc(room, g).v2) : (c.problem || p.problem || '-'))}</p>
     <p style="font-size:.9rem;margin:6px 0"><b>기대 효과</b><br>세상은 ${esc(c.world || '-')} 좋아져요</p>
     ${id ? `<button class="sun" style="width:100%" onclick="expoCode(${g})">🧩 MakeCode 코드 보기</button>` : '<div class="muted" style="font-size:.85rem;background:#FFF4D6;border-radius:10px;padding:6px 8px">⬜ MakeCode 공유 링크 없음 (기획서 4단계에 붙여 넣어요)</div>'}
     ${(doc(room, g).slides?.url || '').trim() ? `<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:6px" href="${esc(doc(room, g).slides.url)}" target="_blank" rel="noopener">📎 발표 자료 열기</a>` : ''}<div style="margin-top:8px">${p.inPart || p.outPart ? wiringSVG(p) : '<div class="muted" style="font-size:.85rem;background:#f4f6f3;border-radius:10px;padding:6px 8px">⬜ 연결도 아직 없음</div>'}</div>
@@ -451,7 +540,7 @@ function expoBig(g) {
    <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;align-items:start">
     <div>${im.logo ? `<img src="${im.logo}" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:#f4f6f3">` : ''}
      ${p.name ? `<p style="font-size:1.3rem">🏷 <b>${esc(p.name)}</b></p>` : ''}
-     <p style="font-size:1.2rem"><b>개발 동기</b><br>${esc(c.problem || p.problem || '-')}</p><p style="font-size:1.2rem"><b>기대 효과</b><br>세상은 ${esc(c.world || '-')} 좋아져요</p>
+     <p style="font-size:1.2rem"><b>개발 동기</b><br>${esc(doc(room, g).v2?.who ? v2Line(doc(room, g).v2) : (c.problem || p.problem || '-'))}</p><p style="font-size:1.2rem"><b>기대 효과</b><br>세상은 ${esc(c.world || '-')} 좋아져요</p>
      ${rolesHTML(c, true)}</div>
     <div>${p.inPart || p.outPart ? wiringSVG(p) + wiringNotes(p).map(x => `<p style="margin:4px 0">${x}</p>`).join('') : ''}
      ${id ? `<iframe src="${mcEmbed(id)}" style="width:100%;height:46vh;border:0;border-radius:12px;background:#fff;margin-top:10px" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>` : '<p class="muted">MakeCode 링크 없음</p>'}
@@ -466,12 +555,13 @@ VIEWS.pitch = () => {
   return `<div class="card row" style="justify-content:space-between"><h2>🎤 피칭</h2>
     <span class="row"><button class="lime" onclick="drawOrder()">🎲 발표 순서 뽑기</button>
     <button class="ghost" onclick="movePitch(-1)">◀ 이전</button><button onclick="movePitch(1)">다음 모둠 ▶</button>
-    <button class="sun" onclick="dice()">🎲 투자자 질문</button></span></div>
+    <button class="sun" onclick="dice()">🎲 투자자 질문</button><button class="ghost" onclick="namePlates()">🪪 명패</button></span></div>
+   ${courseOf(room) === 8 ? '<div class="card muted" style="padding:10px 16px">8차시 흐름: 🪪 명패 5분 → 🎤 팀 발표·시연 3분 + 투자자 질문 1분 (팀마다) → 🔮 투자왕 예상 2분 → 💰 가상 투자 5분 → 🎉 결과 발표 3분 → 🎙 소감 릴레이 6분</div>' : ''}
    <div class="card row">${order.map((g, i) => `<span class="chip ${i === p.cur ? 'on' : ''}" onclick="setState({pitch:{...st().pitch,cur:${i},q:null}})">${i + 1}. ${esc(gname(room, g))}</span>`).join('') || '<span class="muted">발표 순서를 뽑아 주세요.</span>'}</div>
    <div class="grid" style="grid-template-columns:1fr 1fr">
     <div class="card">${cur ? `<h2 style="font-size:2rem">${esc(gname(room, cur))}</h2>${im.logo ? `<img src="${im.logo}" style="max-height:220px;max-width:100%">` : ''}
       ${rolesHTML(doc(room, cur).company || {})}${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(sc[k.k] || '')}</p>`).join('')}${slideBtn(cur)}${codeBtn(cur)}` : '<p class="muted">발표 중인 모둠이 여기에 보여요.</p>'}</div>
-    <div>${timerHTML(st().timer || { dur: 60, remain: 60, label: '1분 피칭' }, true)}${timerCtl([[60, '1분'], [180, '3분'], [300, '5분'], [420, '7분']].map(([d, l]) => [d, l + ' 피칭']))}
+    <div>${timerHTML(st().timer || (courseOf(room) === 8 ? { dur: 180, remain: 180, label: '팀 발표 3분' } : { dur: 60, remain: 60, label: '1분 피칭' }), true)}${timerCtl(courseOf(room) === 8 ? [[180, '팀 발표 3분'], [60, '투자자 질문 1분'], [300, '5분 피칭']] : [[60, '1분'], [180, '3분'], [300, '5분'], [420, '7분']].map(([d, l]) => [d, l + ' 피칭']))}
       ${p.q ? `<div class="card" style="margin-top:14px;background:#FFFBEA"><h3>🎲 ${p.dice}번 투자자 질문</h3><p class="present" style="font-size:1.8rem">${esc(p.q)}</p></div>` : ''}</div></div>`;
 };
 function slideBtn(g) {
@@ -501,33 +591,43 @@ function movePitch(d) { const p = st().pitch; if (!p?.order) return; setState({ 
 function dice() { const n = Math.floor(Math.random() * 6); setState({ pitch: { ...(st().pitch || {}), dice: n + 1, q: INVESTOR_Q[n] } }); }
 
 /* 10. 펀딩·시상 */
-function fundTotals() { const t = {}; groups(room).forEach(g => (t[g] = 0)); vals(room.funding).forEach(f => ents(f).forEach(([g, n]) => t[g] != null && (t[g] += Number(n) || 0))); return t; }
+function fundTotals() { const t = {}; groups(room).forEach(g => (t[g] = 0)); vals(room.funding).forEach(f => f && typeof f === 'object' && ents(f).forEach(([g, n]) => t[g] != null && (t[g] += Number(n) || 0))); return t; }
+function fundKings(ft) { const top = Math.max(0, ...groups(room).map(g => ft[g])); return top ? groups(room).filter(g => ft[g] === top) : []; }
 VIEWS.funding = () => {
-  const s = st(), ft = fundTotals(), aw = s.awards || {};
-  const rk = ranking(room);
+  const s = st(), ft = fundTotals(), aw = s.awards || {}, F = fundCfg(room), rk = ranking(room), kings = fundKings(ft);
+  const nStu = Object.keys(room.students || {}).length, nInv = Object.keys(room.funding || {}).length, pred = room.predict || {};
+  const hit = kings.length ? ents(pred).filter(([, g]) => kings.includes(Number(g))).map(([sid]) => room.students?.[sid]?.nick || '(나간 학생)') : [];
   const opt = sel => `<option value="">고르기</option>${groups(room).map(g => `<option value="${g}" ${Number(sel) === g ? 'selected' : ''}>${esc(gname(room, g))}</option>`).join('')}`;
-  return `<div class="card row" style="justify-content:space-between"><h2>💰 펀딩 · 투자 ${Object.keys(room.funding || {}).length}명 (1명 5점, 1점 = 1백만 원)</h2>
-    <span class="row"><button class="${s.fundClosed ? 'ghost' : 'danger'}" onclick="setState({fundClosed:${!s.fundClosed}})">${s.fundClosed ? '다시 열기' : '⛔ 투자 마감'}</button>
-    <button class="sun" onclick="fundApply()" ${s.fundClosed ? '' : 'disabled'}>현황판에 반영</button></span></div>
-   <div class="grid">${groups(room).map(g => `<div class="card gcard"><h3>${esc(gname(room, g))}</h3><div class="num">${ft[g]}점</div><div>${delta(ft[g] * FUND_UNIT)}</div></div>`).join('')}</div>
+  return `<div class="card row" style="justify-content:space-between"><h2>💰 가상 투자 (크라우드 펀딩)</h2>
+    <span class="row"><button class="${s.predictClosed ? 'ghost' : 'sun'}" onclick="setState({predictClosed:${!s.predictClosed}})">${s.predictClosed ? '🔮 예상 다시 열기' : '🔮 ① 투자왕 예상 마감'}</button>
+    <button class="${s.fundClosed ? 'ghost' : 'danger'}" onclick="setState({fundClosed:${!s.fundClosed}})">${s.fundClosed ? '투자 다시 열기' : '⛔ ② 투자 마감'}</button>
+    <button class="${s.fundReveal ? 'ghost' : 'sun'}" onclick="setState({fundReveal:${!s.fundReveal}})">${s.fundReveal ? '결과 숨기기' : '🎉 ③ 결과 발표'}</button>
+    <button class="ghost" onclick="fundApply()" ${s.fundClosed ? '' : 'disabled'}>현황판에 반영</button></span></div>
+   <div class="card" style="background:#FFFBEA"><p class="present" style="font-size:1.5rem;margin:0">한 사람당 <b>가상 돈 ${F.tot}</b> · <b>${F.rule}</b>로 나눠 투자 · <b>자기 팀에는 투자 금지</b><br>가장 많이 모은 팀이 <b>💰 투자왕</b>! 투자 전에 투자왕을 맞혀 봐요 🔮</p>
+    <p class="muted" style="margin:6px 0 0">크라우드 펀딩: 아이디어를 보고 마음에 든 여러 사람이 조금씩 돈을 모아 주는 것</p>
+    <div class="row" style="margin-top:8px"><span class="chip">🔮 예상 ${Object.keys(pred).length}/${nStu}명</span><span class="chip">💰 투자 ${nInv}/${nStu}명</span></div></div>
+   ${s.fundReveal ? `<div class="grid">${groups(room).slice().sort((a, b) => ft[b] - ft[a]).map(g => `<div class="card gcard ${kings.includes(g) ? 'first' : ''}"><h3>${kings.includes(g) ? '💰 투자왕 ' : ''}${esc(gname(room, g))}</h3><div class="num">${fundWon(room, ft[g])}</div></div>`).join('')}</div>
+     <div class="card"><h2>🔮 투자왕을 맞힌 학생 ${hit.length}명</h2><p class="present" style="font-size:1.6rem">${hit.map(esc).join(', ') || '아쉽게도 없어요'}</p><p class="muted">맞힌 학생에게 간식을 하나 줘요 🍬</p></div>`
+   : `<div class="card" style="text-align:center"><p class="big">🤫 얼마나 모였는지는 <b>③ 결과 발표</b>를 누르면 공개돼요.</p></div>`}
    <div class="card"><h2>🏆 시상</h2>
      <div class="grid">
-      <div class="card gcard first"><h3>🦄 유니콘상 (기업가치 1위, 자동)</h3><div class="num" style="font-size:1.8rem">${rk.filter(x => x.rank === 1).map(x => esc(gname(room, x.g))).join(', ')}</div><div>${moneyShort(rk[0].v)}</div></div>
+      <div class="card gcard first"><h3>💰 투자왕 (투자 1위, 자동)</h3><div class="num" style="font-size:1.8rem">${s.fundReveal && kings.length ? kings.map(g => esc(gname(room, g))).join(', ') : '?'}</div></div>
+      <div class="card gcard"><h3>🦄 유니콘상 (기업가치 1위, 자동)</h3><div class="num" style="font-size:1.8rem">${rk.filter(x => x.rank === 1).map(x => esc(gname(room, x.g))).join(', ')}</div><div>${moneyShort(rk[0].v)}</div></div>
       <div class="card gcard"><h3>🌿 그린 임팩트상</h3><select onchange="setState({awards:{...(st().awards||{}),green:Number(this.value)||null}})">${opt(aw.green)}</select></div>
       <div class="card gcard"><h3>🐞 베스트 디버거상</h3><select onchange="setState({awards:{...(st().awards||{}),debug:Number(this.value)||null}})">${opt(aw.debug)}</select></div>
      </div><button class="sun" onclick="awardStage()">🎉 시상 화면 크게 보기</button></div>`;
 };
 function fundApply() {
-  const ft = fundTotals(), up = {};
-  groups(room).forEach(g => (up['fund_' + g] = ft[g] ? { g, amt: ft[g] * FUND_UNIT, reason: '투자 펀딩', memo: ft[g] + '점', s: Number(st().session) || courseOf(room), at: now() } : null));
+  const ft = fundTotals(), up = {}, F = fundCfg(room);
+  groups(room).forEach(g => (up['fund_' + g] = ft[g] ? { g, amt: ft[g] * F.unit, reason: '투자 펀딩', memo: fundWon(room, ft[g]), s: Number(st().session) || courseOf(room), at: now() } : null));
   DB.update(P('scores'), up); toast('현황판에 반영했어요. 다시 눌러도 두 번 쌓이지 않아요.');
 }
 function awardStage() {
-  const aw = st().awards || {}, rk = ranking(room);
+  const aw = st().awards || {}, rk = ranking(room), kings = fundKings(fundTotals());
   const el = document.createElement('div'); el.className = 'stage'; el.id = 'awardStage';
-  const box = (t, n) => `<div class="pl ${t.includes('유니콘') ? 'first' : ''}"><span>${t}</span><span>${n}</span></div>`;
+  const box = (t, n) => `<div class="pl ${t.includes('투자왕') ? 'first' : ''}"><span>${t}</span><span>${n}</span></div>`;
   el.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="color:var(--sun);font-size:3rem">🎉 그린 스타트업 시상식</h1><button class="sun" onclick="this.closest('.stage').remove()">닫기</button></div>
-   <div class="podium">${box('🦄 유니콘상', rk.filter(x => x.rank === 1).map(x => esc(gname(room, x.g))).join(', '))}${box('🌿 그린 임팩트상', aw.green ? esc(gname(room, aw.green)) : '?')}${box('🐞 베스트 디버거상', aw.debug ? esc(gname(room, aw.debug)) : '?')}</div>`;
+   <div class="podium">${box('💰 투자왕', kings.length ? kings.map(g => esc(gname(room, g))).join(', ') : '?')}${box('🦄 유니콘상', rk.filter(x => x.rank === 1).map(x => esc(gname(room, x.g))).join(', '))}${box('🌿 그린 임팩트상', aw.green ? esc(gname(room, aw.green)) : '?')}${box('🐞 베스트 디버거상', aw.debug ? esc(gname(room, aw.debug)) : '?')}</div>`;
   document.body.appendChild(el);
 }
 
@@ -557,7 +657,7 @@ VIEWS.settings = () => `<div class="card"><h2>모둠 수</h2><div class="row">${
   <p><button class="danger" onclick="resetAll()">⚠️ 완전히 처음으로</button> <span class="muted">학생, 기획서, 사진까지 모두 지워요.</span></p></div>`;
 async function resetScores() {
   if (!confirm('점수와 활동 기록(증거, 퀴즈, 버그, 펀딩, 피칭)을 모두 지울까요?\n되돌릴 수 없어요.')) return;
-  await DB.update(P(), { scores: null, evidence: null, quiz: null, sm: null, smFeed: null, 'state/sm': null, bug: null, funding: null, 'state/evPick': null, 'state/quizReveal': null, 'state/bugReveal': null, 'state/pitch': null, 'state/fundClosed': null, 'state/awards': null, 'state/timer': null });
+  await DB.update(P(), { scores: null, evidence: null, quiz: null, sm: null, smFeed: null, 'state/sm': null, bug: null, funding: null, lie: null, relay: null, predict: null, 'state/lieRound': null, 'state/relay': null, 'state/predictClosed': null, 'state/fundReveal': null, 'state/evPick': null, 'state/quizReveal': null, 'state/bugReveal': null, 'state/pitch': null, 'state/fundClosed': null, 'state/awards': null, 'state/timer': null });
   toast('점수와 활동 기록을 지웠어요.');
 }
 async function resetAll() {
@@ -625,12 +725,17 @@ function exportReport() {
     <p>🎯 해결할 문제: ${esc(p.problem || '-')}<br>📡 센서: ${esc(sensorList(p).map(SN).join(', ') || '-')}<br>💡 출력: ${esc(outputList(p).join(', ') || '-')}<br>🔧 작동 방법: ${esc(p.how || '-')}<br>🤖 제미나이 추천: ${esc(p.gemRec || '-')}<br>✅ 최종 센서: ${esc(p.finalSensor || '-')}<br>이유: ${esc(p.reason || '-')}<br>⚙️ 원하는 작동: ${esc(p.rule || '-')} (입력 ${esc(p.inSensor || '-')} ${esc(p.inPin || '')} → 출력 ${esc(p.outName || '-')} ${esc(p.outPin || '')})<br>🧩 MakeCode: ${makecodeId(p.makecode) ? `<a href="${makecodeOpen(makecodeId(p.makecode))}">${esc(p.makecode)}</a>` : esc(p.makecode || '-')}</p></div>`; }).join(''));
   const bug = r.bug || {};
   html += H('🐞 AI 버그 찾기', ents(bug).length ? tbl(['제출 순서', '모둠', '고른 문장', '결과'], ents(bug).sort((a, b) => a[1].at - b[1].at).map(([g, x], i) => [i + 1, esc(gname(r, Number(g))), (x.picks || []).map(n => n + 1).join(', '), (x.picks || []).slice().sort((a, b) => a - b).join(',') === BUG_ANSWER ? '⭕ 다 맞힘' : '❌'])) + `<p class="m">틀린 문장 정답: ${BUG_ANSWER.split(',').map(n => Number(n) + 1).join(', ')}번</p>` : empty);
+  const lieAll = r.lie || {};
+  html += H('🤥 AI 거짓말 잡기', ents(lieAll).length ? G.map(g => { const l = ents(lieAll[g]); return l.length ? `<div class="card"><h3>${esc(gname(r, g))}</h3>${l.map(([id, x]) => `<p>${doc(r, g).lieBest === id ? '⭐ ' : ''}Q. ${esc(x.q)}<br>AI: ${esc(x.a)}<br>진짜: ${esc(x.t || '-')}</p>`).join('')}</div>` : ''; }).join('') : empty);
+  html += H('📜 AI 윤리 선언문', G.some(g => doc(r, g).ethics) ? G.map(g => { const e = doc(r, g).ethics || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${['a', 'b', 'c'].filter(k => e[k]).map((k, n) => `<p>${n + 1}. 우리 회사는 AI를 쓸 때 ${esc(e[k])}</p>`).join('') || '<p class="m">-</p>'}</div>`; }).join('') : empty);
+  html += H('🔧 발명품 2.0', G.some(g => doc(r, g).v2) ? G.map(g => { const v = doc(r, g).v2 || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3><p><b>${esc(v.name || '-')}</b><br>${esc(v2Line(v))}<br>센서 ${esc(v.sensor || '-')} → 출력 ${esc(v.output || '-')} · 바꿔 쓴 작품: ${esc(v.base || '-')}<br>새 기능: ${esc(v.newFeat || '-')}${v.newFeat2 ? ' / ' + esc(v.newFeat2) : ''}<br>작동: ${esc(v.how || '-')}</p></div>`; }).join('') : empty);
   html += H('🎪 박람회 준비 · 피칭 대본', G.map(g => { const s = doc(r, g).script || {}, im = imgs[g] || {}, ck = doc(r, g).check || {}; return `<div class="card"><h3>${esc(gname(r, g))}</h3>${SCRIPT_KEYS.map(k => `<p><b>${k.n}</b> ${esc(s[k.k] || '-')}</p>`).join('')}
     <p class="m">포스터 점검표: ${POSTER_CHECK.map((c, i) => (ck[i] ? '☑ ' : '☐ ') + c).join(' / ')}</p>
     <div class="imgs">${im.logo ? `<figure><img src="${im.logo}"><figcaption>로고</figcaption></figure>` : ''}${im.poster ? `<figure><img src="${im.poster}"><figcaption>포스터</figcaption></figure>` : ''}</div></div>`; }).join(''));
   const po = r.state?.pitch?.order;
   html += H('🎤 피칭 순서', po ? `<p>${po.map((g, i) => `${i + 1}. ${esc(gname(r, g))}`).join(' → ')}</p>` : empty);
-  html += H(`💰 펀딩 (${Object.keys(r.funding || {}).length}명 투자)`, tbl(['모둠', '받은 점수', '금액'], G.map(g => [esc(gname(r, g)), ft[g] + '점', delta(ft[g] * FUND_UNIT)])));
+  html += H(`💰 펀딩 (${Object.keys(r.funding || {}).length}명 투자)`, tbl(['모둠', '모은 돈', '현황판 반영'], G.map(g => [esc(gname(r, g)), fundWon(r, ft[g]), delta(ft[g] * fundCfg(r).unit)])));
+  html += H('🎙 소감 릴레이', ents(r.relay).filter(([, x]) => x.why).length ? tbl(['학생', '투자한 팀', '이유'], ents(r.relay).filter(([, x]) => x.why).map(([sid, x]) => [esc(x.nick || stus[sid]?.nick || ''), x.g ? esc(gname(r, x.g)) : '-', esc(x.why)])) : empty);
   html += H('🎉 시상', `<p>🦄 유니콘상: <b>${rk.filter(x => x.rank === 1).map(x => esc(gname(r, x.g))).join(', ')}</b><br>🌿 그린 임팩트상: <b>${aw.green ? esc(gname(r, aw.green)) : '-'}</b><br>🐞 베스트 디버거상: <b>${aw.debug ? esc(gname(r, aw.debug)) : '-'}</b></p>`);
   const doc0 = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(r.title || '')} 그린 스타트업 활동 보고서</title>
 <style>body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;max-width:1000px;margin:auto;padding:24px;color:#17322A;background:#F1F9EC}

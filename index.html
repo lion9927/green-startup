@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=26"></script>
-<script src="common.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="common.js?v=27"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -312,7 +312,7 @@ const imgForm = () => `<label>🎨 로고 (캔바에서 만든 사진)</label>${
   <div class="card" style="background:#f6fbf3;margin-top:10px"><b>✅ 포스터 점검표</b>${POSTER_CHECK.map((c, i) => `<label style="font-weight:400"><input type="checkbox" style="width:auto;min-height:auto" ${D('check.' + i) ? 'checked' : ''} onchange="DB.set(P('docs/${me.g}/check/${i}'),this.checked||null)"> ${c}</label>`).join('')}</div>`;
 SV.expo = () => courseOf(room) === 4
   ? `<div class="card" style="background:#EEF4FB"><h2>🎨 캔바로 로고·포스터·발표 자료 만들기</h2><p style="font-size:.92rem;margin:4px 0"><b>① 처음 한 번만:</b> 아래 초대 링크로 우리 반 캔바에 참여해요. 이미 들어갔으면 건너뛰어요.</p><a class="btn sun" style="display:block;text-align:center;text-decoration:none;line-height:30px;background:var(--sun);color:var(--forest)" href="${CANVA_JOIN}" target="_blank" rel="noopener">🎟 캔바 초대 링크로 참여하기</a><p style="font-size:.92rem;margin:10px 0 4px"><b>② 만들기:</b> 캔바에서 로고·포스터·발표 자료를 만들어요. 다 만들면 사진은 아래에 올리고, 발표 자료는 공유 링크를 붙여 넣어요.</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="https://www.canva.com/" target="_blank" rel="noopener">🎨 캔바 열기</a></div><div class="card"><h2>🎪 1분 피칭 대본</h2><p class="muted">오늘은 대본만 써도 돼요. 로고·포스터는 선택이에요.</p>${scriptForm()}${savedNote}</div><div class="card"><h2>📎 발표 자료 (PPT · 캔바) 링크</h2><p class="muted" style="font-size:.9rem">발표 자료를 만들었으면 <b>공유 링크</b>를 붙여 넣어요. 피칭 때 TV에 크게 나와요.<br>• 캔바: 오른쪽 위 <b>공유 → 보기 전용 링크 복사</b><br>• 구글 슬라이드: <b>공유 → 링크가 있는 모든 사용자</b>로 바꾸고 링크 복사<br>• PPT 파일: 원드라이브나 구글 드라이브에 올리고 공유 링크 복사</p>${fieldIn('slides.url', '🔗 발표 자료 링크', 'https://www.canva.com/design/…')}${(mydoc().slides?.url || '').trim() ? (/^https?:\/\//.test(mydoc().slides.url.trim()) ? `<p class="ok">✅ 저장됐어요 (${slideKind(mydoc().slides.url)})</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:28px" href="${esc(mydoc().slides.url)}" target="_blank" rel="noopener">열어서 확인하기</a>` : '<p class="bad">링크는 https:// 로 시작해야 해요.</p>') : ''}</div><details class="card"><summary><b>🖼 로고·포스터 올리기 (선택)</b></summary>${imgForm()}</details>`
-  : `<div class="card" style="background:#EEF4FB"><h2>🎨 캔바로 로고·포스터·발표 자료 만들기</h2><p style="font-size:.92rem;margin:4px 0"><b>① 처음 한 번만:</b> 아래 초대 링크로 우리 반 캔바에 참여해요. 이미 들어갔으면 건너뛰어요.</p><a class="btn sun" style="display:block;text-align:center;text-decoration:none;line-height:30px;background:var(--sun);color:var(--forest)" href="${CANVA_JOIN}" target="_blank" rel="noopener">🎟 캔바 초대 링크로 참여하기</a><p style="font-size:.92rem;margin:10px 0 4px"><b>② 만들기:</b> 캔바에서 로고·포스터·발표 자료를 만들어요. 다 만들면 사진은 아래에 올리고, 발표 자료는 공유 링크를 붙여 넣어요.</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="https://www.canva.com/" target="_blank" rel="noopener">🎨 캔바 열기</a></div><div class="card"><h2>🎪 1분 피칭 대본</h2>${scriptForm()}${savedNote}</div><div class="card"><h2>📎 발표 자료 (PPT · 캔바) 링크</h2><p class="muted" style="font-size:.9rem">발표 자료를 만들었으면 <b>공유 링크</b>를 붙여 넣어요. 피칭 때 TV에 크게 나와요.<br>• 캔바: 오른쪽 위 <b>공유 → 보기 전용 링크 복사</b><br>• 구글 슬라이드: <b>공유 → 링크가 있는 모든 사용자</b>로 바꾸고 링크 복사<br>• PPT 파일: 원드라이브나 구글 드라이브에 올리고 공유 링크 복사</p>${fieldIn('slides.url', '🔗 발표 자료 링크', 'https://www.canva.com/design/…')}${(mydoc().slides?.url || '').trim() ? (/^https?:\/\//.test(mydoc().slides.url.trim()) ? `<p class="ok">✅ 저장됐어요 (${slideKind(mydoc().slides.url)})</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:28px" href="${esc(mydoc().slides.url)}" target="_blank" rel="noopener">열어서 확인하기</a>` : '<p class="bad">링크는 https:// 로 시작해야 해요.</p>') : ''}</div><div class="card"><h2>🖼 로고·포스터 올리기</h2>${imgForm()}</div>`;
+  : `<div class="card" style="background:#EEF4FB"><h2>🎨 캔바로 로고·포스터·발표 자료 만들기</h2><p style="font-size:.92rem;margin:4px 0"><b>① 처음 한 번만:</b> 아래 초대 링크로 우리 반 캔바에 참여해요. 이미 들어갔으면 건너뛰어요.</p><a class="btn sun" style="display:block;text-align:center;text-decoration:none;line-height:30px;background:var(--sun);color:var(--forest)" href="${CANVA_JOIN}" target="_blank" rel="noopener">🎟 캔바 초대 링크로 참여하기</a><p style="font-size:.92rem;margin:10px 0 4px"><b>② 만들기:</b> 캔바에서 로고·포스터·발표 자료를 만들어요. 다 만들면 사진은 아래에 올리고, 발표 자료는 공유 링크를 붙여 넣어요.</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:30px" href="https://www.canva.com/" target="_blank" rel="noopener">🎨 캔바 열기</a></div>${courseOf(room) === 8 ? pptCard() : ''}<div class="card"><h2>🎪 1분 피칭 대본</h2>${scriptForm()}${savedNote}</div><div class="card"><h2>📎 발표 자료 (PPT · 캔바) 링크</h2><p class="muted" style="font-size:.9rem">발표 자료를 만들었으면 <b>공유 링크</b>를 붙여 넣어요. 피칭 때 TV에 크게 나와요.<br>• 캔바: 오른쪽 위 <b>공유 → 보기 전용 링크 복사</b><br>• 구글 슬라이드: <b>공유 → 링크가 있는 모든 사용자</b>로 바꾸고 링크 복사<br>• PPT 파일: 원드라이브나 구글 드라이브에 올리고 공유 링크 복사</p>${fieldIn('slides.url', '🔗 발표 자료 링크', 'https://www.canva.com/design/…')}${(mydoc().slides?.url || '').trim() ? (/^https?:\/\//.test(mydoc().slides.url.trim()) ? `<p class="ok">✅ 저장됐어요 (${slideKind(mydoc().slides.url)})</p><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;line-height:28px" href="${esc(mydoc().slides.url)}" target="_blank" rel="noopener">열어서 확인하기</a>` : '<p class="bad">링크는 https:// 로 시작해야 해요.</p>') : ''}</div><div class="card"><h2>🖼 로고·포스터 올리기</h2>${imgForm()}</div>`;
 function fillFromPlan() {
   const cur = mydoc().script || {}, f = fillScript(room, me.g), up = {};
   SCRIPT_KEYS.forEach(k => { if (!(cur[k.k] || '').trim()) up[k.k] = f[k.k]; });
@@ -326,6 +326,75 @@ async function upImg(inp, kind, max) {
   catch (e) { toast('사진을 올리지 못했어요. 다른 사진으로 해 봐요.'); }
 }
 
+
+/* ---------- 5차시: AI 거짓말 잡기 ---------- */
+let lieDraft = { q: '', a: '', t: '' };
+SV.lie = () => {
+  const r = Number(room.state?.lieRound) || 1, best = mydoc().lieBest;
+  const mine = ents(room.lie?.[me.g]).filter(([, x]) => (x.r || 1) === r).sort((a, b) => a[1].at - b[1].at);
+  return `<div class="card"><h2>🤥 AI 거짓말 잡아오기 대결${r > 1 ? ` <span class="chip">${r}판</span>` : ''}</h2><p>제미나이에게 <b>우리가 답을 이미 아는 것</b>을 물어보고, 틀린 답이나 지어낸 답을 잡아요!</p>
+   <a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:28px" href="https://gemini.google.com/app" target="_blank" rel="noopener">🤖 제미나이 열기</a></div>
+  <details class="card" open><summary><b>💡 잡아내기 쉬운 질문</b> <span class="muted" style="font-size:.85rem">(○○에 우리 학교·반을 넣어요)</span></summary>${LIE_QS.map((x, i) => `<div class="quizq"><b>${esc(x.t)}</b><br><span style="font-size:.92rem">${esc(x.q)}</span> <button class="lime small" onclick="copyText(LIE_QS[${i}].q)">📋 복사</button></div>`).join('')}
+   <p class="muted" style="font-size:.85rem">AI가 "모른다"고 하거나 맞히면? → 없는 책 질문으로 바꿔 봐요. 그리고 생각해 봐요: <b>모른다고 하는 게 왜 좋은 답일까?</b></p></details>
+  <div class="card"><h2>🪤 잡은 거짓말 적기</h2>
+   <label>제미나이에게 한 질문</label><input value="${esc(lieDraft.q)}" oninput="lieDraft.q=this.value" placeholder="예: 우리 학교 교장 선생님 이름이 뭐야?">
+   <label>AI의 틀린 답 (거짓말)</label><textarea oninput="lieDraft.a=this.value" placeholder="AI가 한 말을 그대로 옮겨요">${esc(lieDraft.a)}</textarea>
+   <label>진짜 정답</label><input value="${esc(lieDraft.t)}" oninput="lieDraft.t=this.value" placeholder="예: 진짜 교장 선생님은 ○○○ 선생님이에요">
+   <button class="sun" style="width:100%" onclick="addLie()">🪤 잡았다! 올리기</button></div>
+  <div class="card"><h2>우리 모둠이 잡은 거짓말 ${mine.length}개</h2><p class="muted" style="font-size:.88rem">제일 황당한 거짓말 하나에 ⭐를 눌러 대표로 정해요. 그걸 발표해요!</p>
+   ${mine.map(([id, x]) => `<div class="quizq" style="${best === id ? 'background:#FFF4D6' : ''}"><b>Q.</b> ${esc(x.q)}<br><b class="bad">AI:</b> ${esc(x.a)}<br><b class="ok">진짜:</b> ${esc(x.t || '-')}<br><small class="muted">${esc(x.nick || '')}</small>
+     <div class="row"><button class="${best === id ? 'sun' : 'ghost'} small" onclick="DB.set(P('docs/${me.g}/lieBest'),${best === id ? 'null' : `'${id}'`})">${best === id ? '⭐ 우리 대표!' : '☆ 대표로 정하기'}</button><button class="ghost small" onclick="if(confirm('지울까요?'))DB.remove(P('lie/${me.g}/${id}'))">지우기</button></div></div>`).join('') || '<p class="muted">아직 없어요. 첫 거짓말을 잡아 봐요!</p>'}</div>`;
+};
+function addLie() {
+  const q = lieDraft.q.trim(), a = lieDraft.a.trim(); if (!q || !a) return toast('질문과 AI의 답을 적어요.');
+  DB.set(P(`lie/${me.g}/${uid()}`), { q, a, t: lieDraft.t.trim(), nick: me.nick, r: Number(room.state?.lieRound) || 1, at: now() });
+  lieDraft = { q: '', a: '', t: '' }; toast('잡았다! 올렸어요 🪤');
+}
+
+/* ---------- 5차시: AI 윤리 선언문 ---------- */
+SV.ethics = () => { const e = mydoc().ethics || {};
+  return `<div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">🤔 생각해 봐요</h3><p class="present" style="font-size:1.2rem">${esc(BRIDGE_Q)}</p></div>
+  <div class="card"><h2>📜 우리 회사 AI 윤리 선언문</h2><p>회사 규칙처럼 써요. <b>"우리 회사는 AI를 쓸 때 ______"</b>로 시작하는 문장 세 개!</p>
+   ${['a', 'b', 'c'].map((k, i) => fieldIn('ethics.' + k, `${i + 1}. 우리 회사는 AI를 쓸 때…`, '예: ' + ETHICS_EX[i])).join('')}${savedNote}
+   <details><summary class="muted">예시 더 보기</summary><ul>${ETHICS_EX.map(x => `<li>우리 회사는 AI를 쓸 때 ${esc(x)}</li>`).join('')}</ul></details></div>
+  <div class="card" style="text-align:center;border:3px solid var(--leaf)"><h2>📜 ${esc(gname(room, me.g))} AI 윤리 선언문</h2>${['a', 'b', 'c'].map((k, i) => `<p style="font-size:1.1rem">${i + 1}. 우리 회사는 AI를 쓸 때 <b>${esc(e[k] || '______')}</b></p>`).join('')}<p class="muted">다 쓰면 회사별로 읽어요.</p></div>`; };
+
+/* ---------- 6차시: 발명품 2.0 ---------- */
+SV.upgrade = () => { const v = mydoc().v2 || {};
+  const pick = (f, list) => `<div class="row" style="margin:4px 0">${list.map(x => `<button class="chip ${v[f] === x ? 'on' : ''}" onclick="DB.set(P('docs/${me.g}/v2/${f}'),${v[f] === x ? 'null' : `'${x}'`})">${esc(x)}</button>`).join('')}</div>`;
+  return `<div class="card"><h2>🔧 발명품 2.0 만들기</h2><p>주제 말고 <b>사람</b>부터 골라요. 그 사람에게 딱 맞게 우리 작품을 업그레이드해요!</p></div>
+  <div class="card"><h3 style="margin-top:0">① 우리 동네에서 제일 불편한 사람은 누구야?</h3>${pick('who', V2_WHO)}${fieldIn('v2.who', '누가', '예: 어르신')}
+   <h3>그 사람은 언제 제일 힘들어?</h3>${fieldIn('v2.when', '언제', '예: 밤에 화장실 갈 때')}${fieldIn('v2.what', '무엇 때문에', '예: 어두워서 넘어질까 봐')}</div>
+  <div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">② 문제를 한 줄로</h3><p class="present" style="font-size:1.2rem">${esc(v2Line(v))}</p></div>
+  <div class="card"><h3 style="margin-top:0">③ 문제 + 센서 + 출력 = 발명품</h3><p class="muted" style="font-size:.88rem">${V2_EX.map(x => `${x[0]} + ${x[1]} + ${x[2]} = <b>${x[3]}</b>`).join('<br>')}</p>
+   <label>센서 (무엇을 느낄까?)</label>${pick('sensor', V2_SENSOR)}<label>출력 (어떻게 알려 줄까?)</label>${pick('output', V2_OUT)}</div>
+  <div class="card"><h3 style="margin-top:0">④ 업그레이드</h3><p class="muted" style="font-size:.88rem">새로 만들지 않고 이미 만든 선풍기나 경비 시스템을 바꿔 써도 돼요.</p><label>무엇을 바꿔 쓸까요?</label>${pick('base', V2_BASE)}
+   ${fieldIn('v2.name', '새 이름 (버전 2.0처럼)', '예: 낙상 알림 지팡이 2.0')}
+   ${fieldIn('v2.newFeat', '⭐ 꼭 새로 추가한 기능 하나 (센서든 소리든)', '예: 흔들리면 부저가 울려요')}
+   ${fieldIn('v2.how', '작동 방법', '예: 지팡이가 크게 흔들리면 3초 동안 부저가 울려요', 1)}
+   ${fieldIn('v2.newFeat2', '➕ 시간이 남으면 기능 하나 더 (선택)', '예: 무선으로 가족에게 알려요')}${savedNote}
+   <p style="font-size:.9rem">📸 다 되면 <b>작동하는 모습 사진</b>을 찍어 둬요. 7차시 PPT에 넣어요.</p></div>
+  <details class="card"><summary><b>🤖 막히면 제미나이에게 센서와 블록 순서를 물어봐요</b></summary><textarea readonly style="min-height:140px;font-size:.88rem">${esc(v2Prompt(v))}</textarea><button class="lime" style="width:100%" onclick="copyText(v2Prompt(mydoc().v2||{}))">📋 질문 복사</button><a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:28px;margin-top:8px" href="https://gemini.google.com/app" target="_blank" rel="noopener">🤖 제미나이 열기</a>
+   ${fieldIn('plan.makecode', '🧩 완성한 MakeCode 공유 링크 (있으면)', 'https://makecode.microbit.org/_…')}</details>`; };
+
+/* ---------- 7차시: PPT 6장 안내 ---------- */
+const pptCard = () => { const h = pptHints(room, me.g);
+  return `<div class="card" style="background:#FFFBEA"><h2>📑 회사 소개 PPT 6장</h2><p class="muted" style="font-size:.9rem">캔바나 구글 슬라이드로 딱 6장만 만들어요. 흰 칸은 우리가 이미 쓴 내용이에요. 옮겨 써도 돼요.</p>
+  ${PPT_SLIDES.map((x, i) => `<div class="quizq"><b>${i + 1}장. ${x.n}</b> <span class="muted" style="font-size:.88rem">${x.d}</span>${h[i].length ? `<div style="font-size:.85rem;background:#fff;border-radius:8px;padding:4px 8px;margin-top:4px">${h[i].map(esc).join('<br>')}</div>` : ''}</div>`).join('')}
+  <p style="font-size:.92rem;margin-top:8px">🎤 <b>발표 연습</b>: 역할별로 말할 장을 나누고 <b>팀 전체 3분</b> 안에 맞춰 봐요.</p></div>`; };
+
+/* ---------- 8차시: 소감 릴레이 ---------- */
+SV.relay = () => {
+  const mine = room.relay?.[me.sid] || {}, f = room.funding?.[me.sid] || {};
+  const topG = Number((ents(f).sort((a, b) => b[1] - a[1])[0] || [])[0]) || 0, g = Number(mine.g) || topG;
+  return `<div class="card" style="text-align:center"><h2>🎙 소감 릴레이</h2><p class="present" style="font-size:1.25rem">"오늘 내가 투자한 팀은 <b>${g ? esc(gname(room, g)) : '______'}</b>이고,<br>이유는 <b>${esc(mine.why || '______')}</b>이다."</p></div>
+  <div class="card"><label>내가 투자한 팀</label><div class="row">${groups(room).filter(x => x !== me.g).map(x => `<button class="chip ${g === x ? 'on' : ''}" onclick="DB.update(P('relay/${me.sid}'),{g:${x},nick:me.nick,gg:me.g,at:now()})">${esc(gname(room, x))}</button>`).join('')}</div>
+   <label>이유</label><input value="${esc(mine.why || '')}" placeholder="예: 어르신이 넘어지면 바로 알려 줘서 꼭 필요할 것 같아서" onchange="DB.update(P('relay/${me.sid}'),{g:${g || 'null'},why:this.value.trim()||null,nick:me.nick,gg:me.g,at:now()})">
+   <p class="muted" style="font-size:.88rem">공을 받으면 이 문장을 말하고, 다음 사람을 <b>회사 이름 + 역할</b>로 불러요. 예: "그린홈 디자이너!"</p></div>
+  <div class="card"><h3 style="margin-top:0">📣 부를 수 있는 이름</h3>${callNames(room).filter(x => x.g !== me.g).map(x => `<span class="chip" style="margin:3px">${x.i} ${esc(x.call)}</span>`).join('') || '<p class="muted">아직 역할 이름이 없어요.</p>'}</div>`;
+};
+
+
 /* 피칭 */
 SV.pitch = () => { const p = room.state?.pitch || {}, cur = p.order?.[p.cur ?? -1];
   return `<div class="card" style="text-align:center"><h2>🎤 피칭 시간</h2>
@@ -336,21 +405,30 @@ SV.pitch = () => { const p = room.state?.pitch || {}, cur = p.order?.[p.cur ?? -
    ${p.q ? `<div class="card" style="background:#FFFBEA;margin-top:10px"><b>🎲 투자자 질문</b><p class="big">${esc(p.q)}</p></div>` : ''}</div>`; };
 
 /* 펀딩 */
+
 SV.funding = () => {
-  const closed = room.state?.fundClosed, saved = room.funding?.[me.sid];
+  const s = room.state || {}, closed = s.fundClosed, saved = room.funding?.[me.sid], F = fundCfg(room);
   if (!fundLoaded) { fundAlloc = { ...(saved || {}) }; fundLoaded = true; }
-  const used = vals(fundAlloc).reduce((a, b) => a + Number(b || 0), 0);
-  const aw = room.state?.awards || {};
-  return `<div class="card"><h2>💰 투자하기</h2><p>나는 <b>5점</b>을 가지고 있어요. 우리 모둠 말고 <b>다른 모둠</b>에 나눠서 투자해요. (1점 = 1백만 원)</p>
+  const used = vals(fundAlloc).reduce((a, b) => a + Number(b || 0), 0), aw = s.awards || {};
+  const myPred = Number(room.predict?.[me.sid]) || 0, pc = s.predictClosed || closed;
+  let reveal = '';
+  if (s.fundReveal) { const t = {}; groups(room).forEach(g => (t[g] = 0)); vals(room.funding).forEach(f => f && typeof f === 'object' && ents(f).forEach(([g, n]) => t[g] != null && (t[g] += Number(n) || 0)));
+    const top = Math.max(0, ...groups(room).map(g => t[g])), kings = top ? groups(room).filter(g => t[g] === top) : [];
+    reveal = `<div class="card" style="text-align:center;background:#FFFBEA"><h2>🎉 결과 발표</h2><p class="big">💰 투자왕: <b>${kings.map(g => esc(gname(room, g))).join(', ') || '-'}</b></p>
+     <p>우리 모둠이 모은 돈: <b>${fundWon(room, t[me.g])}</b></p>${myPred ? (kings.includes(myPred) ? '<p class="ok big">🔮 투자왕을 맞혔어요! 간식 받아요 🍬</p>' : '<p class="muted">🔮 아쉽게 못 맞혔어요.</p>') : ''}</div>`; }
+  return `${reveal}<div class="card" style="background:#F3ECFF"><h2>🔮 투자왕 맞히기</h2><p>투자하기 전에, <b>어느 팀이 돈을 가장 많이 모을지</b> 예상해요. 맞히면 간식 🍬!</p>
+   <div class="row">${groups(room).map(g => `<button class="chip ${myPred === g ? 'on' : ''}" ${pc ? 'disabled' : ''} onclick="DB.set(P('predict/${me.sid}'),${g})">${esc(gname(room, g))}</button>`).join('')}</div>
+   ${myPred ? `<p class="ok">내 예상: <b>${esc(gname(room, myPred))}</b>${pc ? ' (마감)' : ' · 마감 전까지 바꿀 수 있어요'}</p>` : pc ? '<p class="bad">예상이 마감됐어요.</p>' : ''}</div>
+  <div class="card"><h2>💰 가상 투자</h2><p>나는 <b>가상 돈 ${F.tot}</b>을 가지고 있어요. <b>${F.rule}</b>로 나눠서, 우리 팀 말고 <b>다른 팀</b>에 투자해요.</p>
    ${closed ? '<p class="bad">투자가 마감됐어요.</p>' : ''}
    ${groups(room).filter(g => g !== me.g).map(g => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef5ea"><b>${esc(gname(room, g))}</b>
-     <span class="row"><button class="ghost" ${closed ? 'disabled' : ''} onclick="fund(${g},-1)">−</button><span class="num" style="font-size:1.6rem;min-width:30px;text-align:center">${fundAlloc[g] || 0}</span><button ${closed ? 'disabled' : ''} onclick="fund(${g},1)">＋</button></span></div>`).join('')}
-   <p class="big">남은 점수: <b class="${used === 5 ? 'ok' : ''}">${5 - used}점</b></p>
-   ${closed ? '' : `<button class="sun" style="width:100%" ${used === 5 ? '' : 'disabled'} onclick="DB.set(P('funding/${me.sid}'),fundAlloc);toast('투자했어요! 마감 전까지 바꿀 수 있어요.')">${saved ? '투자 바꾸기' : '투자하기'}</button>`}
+     <span class="row"><button class="ghost" ${closed ? 'disabled' : ''} onclick="fund(${g},-1)">−</button><span class="num" style="font-size:1.4rem;min-width:84px;text-align:center">${fundWon(room, fundAlloc[g] || 0)}</span><button ${closed ? 'disabled' : ''} onclick="fund(${g},1)">＋</button></span></div>`).join('')}
+   <p class="big">남은 돈: <b class="${used === F.n ? 'ok' : ''}">${fundWon(room, F.n - used)}</b></p>
+   ${closed ? '' : `<button class="sun" style="width:100%" ${used === F.n ? '' : 'disabled'} onclick="DB.set(P('funding/${me.sid}'),fundAlloc);toast('투자했어요! 마감 전까지 바꿀 수 있어요.')">${saved ? '투자 바꾸기' : '투자하기'}</button>`}
    ${saved ? '<p class="ok">✅ 투자를 냈어요.</p>' : ''}</div>
    ${aw.green || aw.debug ? `<div class="card"><h3>🏆 시상</h3><p>🌿 그린 임팩트상: <b>${aw.green ? esc(gname(room, aw.green)) : '?'}</b><br>🐞 베스트 디버거상: <b>${aw.debug ? esc(gname(room, aw.debug)) : '?'}</b></p></div>` : ''}`;
 };
-function fund(g, d) { const used = vals(fundAlloc).reduce((a, b) => a + Number(b || 0), 0); const n = (fundAlloc[g] || 0) + d; if (n < 0 || (d > 0 && used >= 5)) return; fundAlloc[g] = n; if (!n) delete fundAlloc[g]; render(); }
+function fund(g, d) { const F = fundCfg(room), used = vals(fundAlloc).reduce((a, b) => a + Number(b || 0), 0); const n = (fundAlloc[g] || 0) + d; if (n < 0 || (d > 0 && used >= F.n)) return; fundAlloc[g] = n; if (!n) delete fundAlloc[g]; render(); }
 
 /* 📋 우리 기획서 */
 function openPlan() {
