@@ -145,7 +145,8 @@ const V2_BASE = ['선풍기', '경비 시스템', '새로 만들기'];
 const V2_SENSOR = ['움직임(인체 감지)', '거리(초음파)', '흔들림(기울기)', '빛', '온도', '소리', '토양 수분', '버튼·레버 스위치'];
 const V2_OUT = ['불(LED)', '소리(부저)', '모터(팬)', 'LED 화면 글자', '무선 알림'];
 const V2_EX = [['어르신', '흔들림', '소리', '낙상 알림 지팡이'], ['어두운 골목', '움직임', '불', '스마트 가로등']];
-const v2Line = v => `우리 동네 ${v?.who || '[누가]'}는 ${v?.when || '[언제]'} ${v?.what || '[무엇]'} 때문에 불편하다.`;
+const eunNeun = w => { const ch = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return ch >= 0 && ch <= 11171 && ch % 28 ? '은' : '는'; };
+const v2Line = v => `우리 동네 ${v?.who ? v.who + eunNeun(v.who) : '[누가]는'} ${v?.when || '[언제]'} ${v?.what || '[무엇]'} 때문에 불편하다.`;
 const v2Prompt = v => `너는 중학생에게 마이크로비트를 가르치는 친절한 선생님이야.\n${v2Line(v)}\n이 문제를 해결하려고 ${v.base && v.base !== '새로 만들기' ? '이미 만든 ' + v.base + '을(를) 바꿔서 ' : ''}"${v.name || '발명품 2.0'}"을(를) 만들 거야.\n센서: ${v.sensor || '(아직 못 정함)'} / 출력: ${v.output || '(아직 못 정함)'}\n새로 추가할 기능: ${v.newFeat || '(아직 못 정함)'}\nMakeCode 블록을 어떤 순서로 놓으면 되는지 번호를 붙여 쉽게 알려 줘. 확장 보드에 꽂는 핀 번호도 알려 줘.`;
 const PPT_SLIDES = [
   { n: '우리 회사 소개', d: '회사 이름, 로고, 팀원 역할' },
@@ -177,7 +178,7 @@ function callNames(room) {
 }
 /* 가상 투자: 한 사람당 100만 원(10만 원 × 10칸). 예전 5점 방식으로 투자한 방은 state.fundOld */
 const fundCfg = room => room?.state?.fundOld ? { n: 5, unit: 100, tot: '5점', rule: '1점 = 1백만 원' } : { n: 10, unit: 10, tot: '100만 원', rule: '10만 원 단위' };
-const fundWon = (room, k) => room?.state?.fundOld ? (k || 0) + '점' : ((k || 0) * 10) + '만 원';
+const fundWon = (room, k) => room?.state?.fundOld ? (k || 0) + '점' : (k ? (k * 10) + '만 원' : '0원');
 
 
 const SENSORS = [

@@ -10,11 +10,11 @@
 <meta property="og:url" content="https://lion9927.github.io/green-startup/index.html">
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=27"></script>
-<script src="common.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="common.js?v=28"></script>
 </head>
 <body class="student">
 <div id="app"></div>
@@ -364,7 +364,7 @@ SV.upgrade = () => { const v = mydoc().v2 || {};
   const pick = (f, list) => `<div class="row" style="margin:4px 0">${list.map(x => `<button class="chip ${v[f] === x ? 'on' : ''}" onclick="DB.set(P('docs/${me.g}/v2/${f}'),${v[f] === x ? 'null' : `'${x}'`})">${esc(x)}</button>`).join('')}</div>`;
   return `<div class="card"><h2>🔧 발명품 2.0 만들기</h2><p>주제 말고 <b>사람</b>부터 골라요. 그 사람에게 딱 맞게 우리 작품을 업그레이드해요!</p></div>
   <div class="card"><h3 style="margin-top:0">① 우리 동네에서 제일 불편한 사람은 누구야?</h3>${pick('who', V2_WHO)}${fieldIn('v2.who', '누가', '예: 어르신')}
-   <h3>그 사람은 언제 제일 힘들어?</h3>${fieldIn('v2.when', '언제', '예: 밤에 화장실 갈 때')}${fieldIn('v2.what', '무엇 때문에', '예: 어두워서 넘어질까 봐')}</div>
+   <h3>그 사람은 언제 제일 힘들어?</h3>${fieldIn('v2.when', '언제', '예: 밤에 화장실 갈 때')}${fieldIn('v2.what', '무엇 때문에', '예: 어두운 계단')}</div>
   <div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">② 문제를 한 줄로</h3><p class="present" style="font-size:1.2rem">${esc(v2Line(v))}</p></div>
   <div class="card"><h3 style="margin-top:0">③ 문제 + 센서 + 출력 = 발명품</h3><p class="muted" style="font-size:.88rem">${V2_EX.map(x => `${x[0]} + ${x[1]} + ${x[2]} = <b>${x[3]}</b>`).join('<br>')}</p>
    <label>센서 (무엇을 느낄까?)</label>${pick('sensor', V2_SENSOR)}<label>출력 (어떻게 알려 줄까?)</label>${pick('output', V2_OUT)}</div>
