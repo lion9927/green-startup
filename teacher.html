@@ -4,12 +4,12 @@
 <title>우리 마을 그린 스타트업 · 선생님</title>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('errbox')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbox'}));d.style.cssText='background:#C8412F;color:#fff;padding:12px;font:16px sans-serif;white-space:pre-wrap';d.textContent='⚠️ 화면을 여는 중 문제가 생겼어요. 이 화면을 캡처해서 보여 주세요.\n'+(e.message||'')+' ('+(e.filename||'').split('/').pop()+')';});
 setTimeout(()=>{if(typeof firebase==='undefined'&&!/demo/.test(location.search)){const d=document.body.appendChild(document.createElement('div'));d.style.cssText='background:#FFC93C;padding:12px;font:16px sans-serif';d.innerHTML='⚠️ Firebase 연결 파일을 불러오지 못했어요. 학교 인터넷이 막고 있을 수 있어요. 다른 인터넷(휴대폰 핫스팟)으로 해 보거나, 주소 뒤에 <b>?demo=1</b>을 붙여 체험 모드로 열어 보세요.';}},4000);</script>
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=30"></script>
-<script src="common.js?v=30"></script>
+<script src="config.js?v=31"></script>
+<script src="common.js?v=31"></script>
 </head>
 <body class="teacher">
 <div id="app"></div>
@@ -453,12 +453,12 @@ VIEWS.upgrade = () => `<div class="card row" style="justify-content:space-betwee
  <div class="card" style="background:#FFFBEA">${V2_EX.map(x => `${x[0]} + ${x[1]} + ${x[2]} = <b>${x[3]}</b>`).join(' &nbsp;·&nbsp; ')}<br><span class="muted">떠올리기 쉬운 사람: ${V2_WHO.join(', ')} → 안전·돌봄 쪽으로 넓혀요. 그린(전기 아끼기)은 나중에 붙여도 돼요. 이미 만든 선풍기·경비 시스템을 바꿔 써도 돼요.</span></div>
  <div class="grid">${groups(room).map(g => { const v = doc(room, g).v2 || {}, n = [!!v.who, !!(v.sensor && v.output), !!v.name, !!v.newFeat].filter(Boolean).length;
    return `<div class="card" style="border-top:8px solid ${gcolor(g)}"><h3>${esc(gname(room, g))} <span class="chip">${n}/4</span></h3>
-    <p style="background:#FFFBEA;border-radius:10px;padding:6px 8px">${esc(v2Line(v))}</p>
+    <details><summary class="muted">📝 기획서 1.0: ${esc(plan1(doc(room, g)).name || '-')}</summary>${plan1HTML(doc(room, g))}</details><p style="background:#FFFBEA;border-radius:10px;padding:6px 8px">${esc(v2Line(v))}</p>
     <p>📡 ${esc(v.sensor || '-')} → 💡 ${esc(v.output || '-')}<br>🔁 바꿔 쓸 작품: ${esc(v.base || '-')}<br>🏷 <b>${esc(v.name || '이름 아직')}</b><br>⭐ 새 기능: ${esc(v.newFeat || '-')}${v.newFeat2 ? '<br>➕ ' + esc(v.newFeat2) : ''}</p>
     <div class="row"><button class="sun small" ${n ? '' : 'disabled'} onclick="showV2(${g})">📺 크게 보기</button><button class="small" ${v.newFeat ? '' : 'disabled'} onclick="give(${g},500,'발명품 2.0 새 기능','', 'v2_${g}')">⭐ 새 기능 +5백만</button>${v.newFeat2 ? `<button class="ghost small" onclick="give(${g},300,'기능 하나 더','', 'v2b_${g}')">➕ +3백만</button>` : ''}</div></div>`; }).join('')}</div>`;
 function showV2(g) {
   const v = doc(room, g).v2 || {};
-  modal(`<div style="border-top:10px solid ${gcolor(g)};padding:10px"><h2 style="font-size:2.2rem">🔧 ${esc(gname(room, g))} · ${esc(v.name || '발명품 2.0')}</h2><p class="present" style="font-size:1.7rem">${esc(v2Line(v))}</p><p class="present" style="font-size:1.6rem">📡 ${esc(v.sensor || '-')} + 💡 ${esc(v.output || '-')}<br>⭐ 새 기능: ${esc(v.newFeat || '-')}${v.newFeat2 ? '<br>➕ ' + esc(v.newFeat2) : ''}</p>${v.how ? `<p style="font-size:1.3rem">🔧 ${esc(v.how)}</p>` : ''}</div>`, m => { m.querySelector('.mbox').style.maxWidth = '92vw'; });
+  modal(`<div style="border-top:10px solid ${gcolor(g)};padding:10px"><h2 style="font-size:2.2rem">🔧 ${esc(gname(room, g))} · ${esc(v.name || '발명품 2.0')}</h2><p class="present" style="font-size:1.7rem">${esc(v2Line(v))}</p><p class="present" style="font-size:1.6rem">📡 ${esc(v.sensor || '-')} + 💡 ${esc(v.output || '-')}<br>⭐ 새 기능: ${esc(v.newFeat || '-')}${v.newFeat2 ? '<br>➕ ' + esc(v.newFeat2) : ''}</p>${v.how ? `<p style="font-size:1.3rem">🔧 ${esc(v.how)}</p>` : ''}${hasPlan1(doc(room, g)) ? `<p class="muted" style="font-size:1.1rem">⬆ 1.0에서 업그레이드: ${esc(plan1(doc(room, g)).name || '기획서 발명품')} (${esc(plan1(doc(room, g)).inPart || '-')} → ${esc(plan1(doc(room, g)).outPart || '-')})</p>` : ''}</div>`, m => { m.querySelector('.mbox').style.maxWidth = '92vw'; });
 }
 
 /* ---------- 7차시: 엘리베이터 피치 영상 · PPT 6장 ---------- */

@@ -141,7 +141,14 @@ const ETHICS_EX = ['답이 맞는지 꼭 한 번 더 확인한다.', '친구의 
 const V2_Q = '우리 동네에서 제일 불편한 사람이 누구야?\n그 사람은 언제 제일 힘들어?';
 const V2_FRAME = '우리 동네 [누가]는 [언제] [무엇] 때문에 불편하다.';
 const V2_WHO = ['어르신', '어린 동생', '강아지 키우는 집', '밤에 학원 끝나고 걷는 친구'];
-const V2_BASE = ['선풍기', '경비 시스템', '새로 만들기'];
+const V2_BASE = ['우리 기획서 발명품', '선풍기', '경비 시스템', '새로 만들기'];
+/* 기획서(1.0) → 발명품 2.0 연결 */
+const P2S = n => /PIR|인체/.test(n || '') ? '움직임(인체 감지)' : /초음파/.test(n || '') ? '거리(초음파)' : /토양/.test(n || '') ? '토양 수분' : /레버|버튼/.test(n || '') ? '버튼·레버 스위치' : '';
+const P2O = n => /LED 모듈/.test(n || '') ? '불(LED)' : /부저/.test(n || '') ? '소리(부저)' : /모터/.test(n || '') ? '모터(팬)' : /내장 출력/.test(n || '') ? 'LED 화면 글자' : '';
+const plan1 = d => { const p = d?.plan || {}; return { name: p.name || '', problem: p.problem || d?.company?.problem || '', inPart: p.inPart || '', outPart: p.outPart || '', inPin: p.inPin || '', outPin: p.outPin || '', how: p.how || p.rule || '', code: p.makecode || '' }; };
+const hasPlan1 = d => { const q = plan1(d); return !!(q.name || q.inPart || q.outPart || q.how); };
+function plan1HTML(d) { const q = plan1(d); if (!hasPlan1(d)) return '<p class="muted">아직 기획서(1.0)를 안 썼어요.</p>';
+  return `<p style="margin:4px 0">🏷 <b>${esc(q.name || '이름 없음')}</b>${q.problem ? '<br>🎯 ' + esc(q.problem) : ''}<br>📡 ${esc(q.inPart || '-')}${q.inPin ? ' (' + esc(q.inPin) + ')' : ''} → 💡 ${esc(q.outPart || '-')}${q.outPin ? ' (' + esc(q.outPin) + ')' : ''}${q.how ? '<br>🔧 ' + esc(q.how) : ''}${q.code ? '<br>🧩 MakeCode 링크 있음' : ''}</p>`; }
 const V2_SENSOR = ['움직임(인체 감지)', '거리(초음파)', '흔들림(기울기)', '빛', '온도', '소리', '토양 수분', '버튼·레버 스위치'];
 const V2_OUT = ['불(LED)', '소리(부저)', '모터(팬)', 'LED 화면 글자', '무선 알림'];
 const V2_EX = [['어르신', '흔들림', '소리', '낙상 알림 지팡이'], ['어두운 골목', '움직임', '불', '스마트 가로등']];
